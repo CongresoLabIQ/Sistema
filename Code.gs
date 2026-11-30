@@ -260,17 +260,31 @@ function doGet(e) {
 
 // --- LOGICA DE APOYO ---
 
+// Normaliza un grupo dejando solo sus últimos tres caracteres.
+// El primer dígito cambia según el semestre (p. ej. 3851 en un semestre y
+// 4851 en otro), pero el resto del código identifica al mismo grupo.
+function normalizarGrupo(grupo) {
+  const limpio = String(grupo == null ? '' : grupo).trim().toUpperCase().replace(/\s+/g, '');
+  return limpio ? limpio.slice(-3) : '';
+}
+
 function tieneConflictoDeGrupo(grupoTrabajo, gruposProfesorString) {
-  if (!grupoTrabajo || !gruposProfesorString) return false;
-  const gB = String(grupoTrabajo).trim().toUpperCase();
-  const lista = String(gruposProfesorString).split(',').map(g => g.trim().toUpperCase());
-  return lista.includes(gB);
+  const gB = normalizarGrupo(grupoTrabajo);
+  if (!gB || !gruposProfesorString) return false;
+  return String(gruposProfesorString)
+    .split(/[,;]+/)
+    .map(normalizarGrupo)
+    .filter(Boolean)
+    .some(g => g === gB);
 }
 
 function esAutoEvaluacion(work, evaluator) {
   if (!work || !evaluator) return false;
-  const nombreEv = String(evaluator.name).trim().toUpperCase();
-  return String(work.profesor_cargo || '').split(',').some(n => String(n).trim().toUpperCase() === nombreEv);
+  const nombreEv = String(evaluator.name || '').trim().toUpperCase();
+  if (!nombreEv) return false;
+  // El evaluador no puede ser el profesor a cargo ni uno de los asesores del trabajo.
+  const relacionados = String(work.profesor_cargo || '') + ',' + String(work.asesores || '');
+  return relacionados.split(',').some(n => String(n).trim().toUpperCase() === nombreEv);
 }
 
 function generarShortId(db, semestre) {
@@ -938,7 +952,9 @@ function doPost(e) {
       const work = getSheetData(db, 'works').find(w => w.id === workId);
       const newEvaluator = getUserById(db, newEv);
       if (!work || !newEvaluator) throw new Error('Trabajo o evaluador nuevo no encontrado');
-      if (esAutoEvaluacion(work, newEvaluator)) throw new Error('Conflicto: el nuevo evaluador es asesor del trabajo.');
+      if (tieneConflictoDeGrupo(work.grupo, newEvaluator.grupos_imparte) || esAutoEvaluacion(work, newEvaluator)) {
+        throw new Error('Conflicto: el nuevo evaluador imparte clase al grupo o es asesor del trabajo.');
+      }
 
       const lSheet = db.getSheetByName('live_assignments');
       const lData = lSheet.getDataRange().getValues();

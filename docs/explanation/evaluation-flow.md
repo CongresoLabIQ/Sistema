@@ -27,8 +27,8 @@ Rúbrica de 8 criterios (100 pts) 6 criterios temáticos
 Cada trabajo recibe **3 evaluadores**, seleccionados con estas reglas:
 
 1. **Filtro de conflicto:** Se excluyen evaluadores que:
-   - Imparten clases al mismo grupo del trabajo (`tieneConflictoDeGrupo`)
-   - Son el profesor a cargo del trabajo (`esAutoEval`)
+   - Imparten clases al mismo grupo del trabajo (`tieneConflictoDeGrupo`). La comparación usa solo los últimos tres caracteres del grupo, porque el primer dígito cambia según el semestre (p. ej. `3851` y `4851` son el mismo grupo).
+   - Son el profesor a cargo o uno de los asesores del trabajo (`esAutoEval`)
 2. **Balance de carga:** Los evaluadores con menos asignaciones actuales tienen prioridad
 3. **Distribución:** Se asignan hasta 3 evaluadores por trabajo
 
