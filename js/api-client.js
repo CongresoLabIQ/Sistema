@@ -110,6 +110,14 @@ const apiClient = {
         return await postData({ action: 'assignAllPending' });
     },
 
+    // Notifica por correo a cada evaluador los trabajos de Fase 1 que tiene asignados
+    async notifyEvaluatorAssignments() {
+        return await postData({
+            action: 'notifyEvaluatorAssignments',
+            admin_user_id: this._sessionId()
+        });
+    },
+
     // Evaluación
     async submitEvaluation(evaluationData) {
         evaluationData.action = 'submitEvaluation';

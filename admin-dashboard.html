@@ -123,6 +123,9 @@
                             <button class="btn btn-warning btn-sm fw-bold" onclick="assignAllPendingWorks()">
                                 Asignar Fase 1
                             </button>
+                            <button class="btn btn-outline-success btn-sm fw-bold" onclick="notifyEvaluatorAssignments(this)">
+                                Notificar asignaciones Fase 1
+                            </button>
                             <button class="btn btn-success btn-sm fw-bold" onclick="finalizeAllReadyWorks()">
                                 Dictaminar (<span id="readyCountBadge">0</span>)
                             </button>
@@ -1234,6 +1237,29 @@
                     showToast('Error: ' + res.error, 'error');
                 }
             } catch (e) { progressModal.hide(); showToast('Error de red: ' + e.message, 'error'); }
+        }
+
+        async function notifyEvaluatorAssignments(btn) {
+            if (!confirm('¿Enviar a cada evaluador un correo con los trabajos de Fase 1 que tiene asignados?')) return;
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Enviando...';
+            try {
+                const res = await window.apiClient.notifyEvaluatorAssignments();
+                if (res.success) {
+                    let msg = `Correos enviados: ${res.count}.`;
+                    if (res.skipped) msg += ` Omitidos sin asignaciones pendientes o sin correo: ${res.skipped}.`;
+                    if (res.errores && res.errores.length) msg += ` Errores: ${res.errores.length}.`;
+                    showToast(msg, res.errores && res.errores.length ? 'warning' : 'success');
+                } else {
+                    showToast('Error: ' + (res.error || 'No se pudieron notificar las asignaciones'), 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
         }
 
         // Asignación individual (botón por trabajo)

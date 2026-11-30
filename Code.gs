@@ -702,6 +702,12 @@ function doPost(e) {
       result = { success: true, count: count };
     }
 
+    else if (data.action === 'notifyEvaluatorAssignments') {
+      assertAdmin(db, data.admin_user_id);
+      const resumen = notificarAsignacionesEvaluadoresFase1(db);
+      result = { success: true, count: resumen.count, skipped: resumen.skipped, errores: resumen.errores };
+    }
+
     else if (data.action === 'notifyJudgesAgenda') {
       const liveAssigns = getSheetData(db, 'live_assignments');
       const works = getSheetData(db, 'works');
@@ -1904,6 +1910,89 @@ function notificarProfesorEnvioTrabajo(info) {
     body: body,
     htmlBody: html
   });
+}
+
+// ============================================================
+// NOTIFICACIÓN A EVALUADORES DE SUS TRABAJOS ASIGNADOS (FASE 1)
+// ============================================================
+
+function notificarAsignacionesEvaluadoresFase1(db) {
+  const works = getSheetData(db, 'works');
+  const users = getSheetData(db, 'users');
+  const assignments = getSheetData(db, 'assignments');
+  // Solo se notifican trabajos aún pendientes de evaluar.
+  const pendientes = assignments.filter(a => String(a.status || '').toLowerCase() !== 'completed');
+  const urlPanel = FRONTEND_URL + '/evaluator-dashboard.html';
+
+  let enviados = 0;
+  let omitidos = 0;
+  const errores = [];
+
+  users.filter(u => u.user_type === 'evaluator').forEach(ev => {
+    const vistos = {};
+    const tareas = [];
+    pendientes.forEach(a => {
+      if (String(a.evaluator_id) !== String(ev.id)) return;
+      const w = works.find(x => String(x.id) === String(a.work_id));
+      if (!w || vistos[String(w.id)]) return;
+      // Solo trabajos que siguen en revisión; se excluyen los ya dictaminados.
+      if (String(w.status || '').toLowerCase() !== 'under_review') return;
+      vistos[String(w.id)] = true;
+      tareas.push(w);
+    });
+
+    if (!tareas.length || !String(ev.email || '').trim()) {
+      omitidos++;
+      return;
+    }
+
+    const filasTexto = tareas.map(w =>
+      `- ${w.short_id || '---'} | ${w.title || 'Sin título'} | Semestre: ${w.semester || 'N/D'} | Grupo: ${w.grupo || 'N/D'}`
+    ).join('\n');
+
+    const body = `Estimado/a ${ev.name || 'evaluador/a'}:\n\n`
+      + `Le informamos que ya tiene ${tareas.length} trabajo(s) asignado(s) para evaluación en la Fase 1 del Congreso LABIQ:\n\n`
+      + `${filasTexto}\n\n`
+      + `Puede ingresar a su panel para revisarlos y evaluarlos: ${urlPanel}\n\n`
+      + `Atentamente,\nComité Organizador — Congreso LABIQ`;
+
+    const filasHtml = tareas.map(w =>
+      `<tr>`
+      + `<td style="padding:6px 10px;border:1px solid #d0d5dd;"><strong>${escapeHtml_(w.short_id || '---')}</strong></td>`
+      + `<td style="padding:6px 10px;border:1px solid #d0d5dd;">${escapeHtml_(w.title || 'Sin título')}</td>`
+      + `<td style="padding:6px 10px;border:1px solid #d0d5dd;">${escapeHtml_(w.semester || 'N/D')}</td>`
+      + `<td style="padding:6px 10px;border:1px solid #d0d5dd;">${escapeHtml_(w.grupo || 'N/D')}</td>`
+      + `</tr>`
+    ).join('');
+
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.65;max-width:680px;">`
+      + `<p>Estimado/a <strong>${escapeHtml_(ev.name || 'evaluador/a')}</strong>:</p>`
+      + `<p>Le informamos que ya tiene <strong>${tareas.length} trabajo(s)</strong> asignado(s) para evaluación en la <strong>Fase 1</strong> del Congreso LABIQ:</p>`
+      + `<table style="border-collapse:collapse;width:100%;">`
+      + `<tr style="background:#003D79;color:#fff;">`
+      + `<th style="padding:6px 10px;border:1px solid #d0d5dd;">ID</th>`
+      + `<th style="padding:6px 10px;border:1px solid #d0d5dd;">Título</th>`
+      + `<th style="padding:6px 10px;border:1px solid #d0d5dd;">Semestre</th>`
+      + `<th style="padding:6px 10px;border:1px solid #d0d5dd;">Grupo</th>`
+      + `</tr>` + filasHtml + `</table>`
+      + `<p><a href="${escapeHtml_(urlPanel)}" style="display:inline-block;background:#003D79;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;">Ir a mi panel de evaluación</a></p>`
+      + `<p>Atentamente,<br><strong>Comité Organizador — Congreso LABIQ</strong></p>`
+      + `</div>`;
+
+    try {
+      MailApp.sendEmail({
+        to: String(ev.email).trim(),
+        subject: 'Trabajos asignados para evaluación — Congreso LABIQ',
+        body: body,
+        htmlBody: html
+      });
+      enviados++;
+    } catch (e) {
+      errores.push({ evaluator_id: ev.id, email: ev.email, error: e.message });
+    }
+  });
+
+  return { count: enviados, skipped: omitidos, errores: errores };
 }
 
 // ============================================================

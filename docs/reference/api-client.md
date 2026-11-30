@@ -44,6 +44,7 @@ Elimina la sesión de `localStorage`.
 | `getAssignments()` | — | Todas las asignaciones con datos enriquecidos |
 | `assignWork(workId, evaluatorId)` | workId, evaluatorId | Asignación manual |
 | `assignAllPending()` | — | Asignación automática masiva |
+| `notifyEvaluatorAssignments()` | — | Notifica por correo los trabajos de Fase 1 asignados |
 
 ### Evaluaciones
 

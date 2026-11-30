@@ -272,6 +272,17 @@ Todas las peticiones POST usan `Content-Type: text/plain;charset=utf-8` con body
 
 Asigna automáticamente hasta 3 evaluadores a cada trabajo pendiente, evitando conflictos de grupo.
 
+#### `notifyEvaluatorAssignments`
+
+```json
+{
+  "action": "notifyEvaluatorAssignments",
+  "admin_user_id": "uuid"
+}
+```
+
+Envía a cada evaluador un correo con los trabajos de Fase 1 que tiene asignados y pendientes de evaluar. Devuelve `count` (correos enviados), `skipped` (evaluadores sin asignaciones pendientes o sin correo) y `errores`.
+
 ---
 
 ### Evaluaciones

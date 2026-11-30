@@ -64,6 +64,8 @@ Antes de comenzar, asegúrate de que la hoja `config` en Google Sheets tenga:
 3. Selecciona un evaluador de la lista desplegable
 4. Confirma la asignación
 
+Después de asignar, usa **"Notificar asignaciones Fase 1"** para enviar a cada evaluador un correo con la lista de trabajos que tiene pendientes.
+
 > ✓ El trabajo cambia automáticamente a estado `under_review`
 
 ---
