@@ -486,21 +486,17 @@
         </div>
     </div>
 
-    <!-- Aviso de rubros sin calificar -->
-    <div id="missingRubricOverlay" class="missing-rubric-overlay d-none" role="alertdialog" aria-modal="true" aria-labelledby="missingRubricTitle">
-        <div class="missing-rubric-card">
+    <!-- Aviso de retroalimentación incompleta -->
+    <div id="missingFeedbackOverlay" class="eval-warning-overlay d-none" role="alertdialog" aria-modal="true" aria-labelledby="missingFeedbackTitle">
+        <div class="eval-warning-card">
             <div class="d-flex justify-content-between align-items-start mb-2">
-                <h6 class="mb-0 fw-bold text-danger" id="missingRubricTitle">Faltan rubros por calificar</h6>
-                <button type="button" class="btn-close" aria-label="Cerrar" onclick="closeMissingRubricPanel()"></button>
+                <h6 class="mb-0 fw-bold text-danger" id="missingFeedbackTitle">Retroalimentación incompleta</h6>
+                <button type="button" class="btn-close" aria-label="Cerrar" onclick="closeFeedbackWarning()"></button>
             </div>
-            <p class="small text-muted mb-2">
-                Estos rubros siguen en <strong>0</strong>. Si el trabajo realmente merece 0 en alguno, puedes enviarlo así; si no, regresa y califícalos.
+            <p class="small text-muted mb-3" id="missingFeedbackMessage">
+                La retroalimentación debe tener al menos 50 caracteres antes de enviar la evaluación.
             </p>
-            <ul id="missingRubricList" class="small mb-3"></ul>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-primary btn-sm fw-bold w-100" onclick="focusFirstMissingRubric()">Revisar rubros</button>
-                <button type="button" class="btn btn-outline-danger btn-sm fw-bold w-100" onclick="confirmSubmitWithZeros()">Enviar de todos modos</button>
-            </div>
+            <button type="button" class="btn btn-primary btn-sm fw-bold w-100" onclick="focusFeedbackField()">Escribir retroalimentación</button>
         </div>
     </div>
 
@@ -893,15 +889,25 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             const feedbackEl = document.getElementById('evalComments');
-            if (feedbackEl) feedbackEl.addEventListener('input', updateFeedbackCounter);
+            if (feedbackEl) feedbackEl.addEventListener('input', () => {
+                updateFeedbackCounter();
+                const len = feedbackEl.value.trim().length;
+                const overlay = document.getElementById('missingFeedbackOverlay');
+                if (len >= MIN_FEEDBACK_CHARS) {
+                    clearFeedbackHighlight();
+                    closeFeedbackWarning();
+                } else if (overlay && !overlay.classList.contains('d-none')) {
+                    showFeedbackWarning(`Tu retroalimentación tiene ${len} caracteres. Faltan ${MIN_FEEDBACK_CHARS - len} para llegar al mínimo de ${MIN_FEEDBACK_CHARS}.`);
+                }
+            });
             updateFeedbackCounter();
 
-            // Si se cierra el modal, ocultar también el aviso de rubros pendientes.
+            // Si se cierra el modal, ocultar también el aviso de retroalimentación.
             const evalModalEl = document.getElementById('evalModal');
             if (evalModalEl) {
                 evalModalEl.addEventListener('hidden.bs.modal', () => {
-                    closeMissingRubricPanel();
-                    document.querySelectorAll('.rubric-item.rubric-missing').forEach(el => el.classList.remove('rubric-missing'));
+                    closeFeedbackWarning();
+                    clearFeedbackHighlight();
                 });
             }
         });
@@ -1062,101 +1068,49 @@
                 const display = document.getElementById(valId);
                 if (display) display.innerText = e.target.value;
 
-                // Quitar el aviso de rubro pendiente en cuanto se modifica
-                const item = e.target.closest('.rubric-item');
-                if (item) item.classList.remove('rubric-missing');
-                updateMissingRubricPanelIfOpen();
-
                 // Calcular el total
                 updateTotalScore();
             }
         });
 
-        // --- Rubros sin calificar (siguen en 0) ---
-        let pendingSubmitWithZeros = null;
-
-        function getUnscoredRubricItems() {
-            const items = [];
-            document.querySelectorAll('#rubricContainer .rubric-item').forEach(item => {
-                const slider = item.querySelector('.rubric-slider');
-                if (!slider) return;
-                if (parseInt(slider.value || 0, 10) !== 0) return;
-
-                const labelEl = item.querySelector('label');
-                const category = item.closest('.rubric-category');
-                const categoryEl = category ? category.querySelector('.card-header .fw-bold') : null;
-                items.push({
-                    item: item,
-                    slider: slider,
-                    category: categoryEl ? categoryEl.textContent.trim() : 'Rubro',
-                    label: labelEl ? labelEl.textContent.replace(/\(\d+\s*pts?\)/i, '').trim() : slider.id
-                });
-            });
-            return items;
-        }
-
-        function markMissingRubric(items) {
-            document.querySelectorAll('.rubric-item.rubric-missing').forEach(el => el.classList.remove('rubric-missing'));
-            items.forEach(({ item }) => {
-                item.classList.remove('rubric-missing');
-                // Reinicia la animación de parpadeo
-                void item.offsetWidth;
-                item.classList.add('rubric-missing');
-            });
-        }
-
-        function renderMissingRubricList(items) {
-            const list = document.getElementById('missingRubricList');
-            if (!list) return;
-            list.innerHTML = items.map(({ category, label }) =>
-                `<li><strong>${category}:</strong> ${label}</li>`
-            ).join('');
-        }
-
-        function showMissingRubricPanel(items, onContinue) {
-            pendingSubmitWithZeros = onContinue || null;
-            renderMissingRubricList(items);
-            const first = items[0];
-            if (first) {
-                first.item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                if (first.slider) first.slider.focus({ preventScroll: true });
-            }
-            const overlay = document.getElementById('missingRubricOverlay');
+        // --- Retroalimentación incompleta ---
+        function showFeedbackWarning(message) {
+            const msg = document.getElementById('missingFeedbackMessage');
+            if (msg && message) msg.textContent = message;
+            const overlay = document.getElementById('missingFeedbackOverlay');
             if (overlay) overlay.classList.remove('d-none');
         }
 
-        function closeMissingRubricPanel() {
-            const overlay = document.getElementById('missingRubricOverlay');
+        function closeFeedbackWarning() {
+            const overlay = document.getElementById('missingFeedbackOverlay');
             if (overlay) overlay.classList.add('d-none');
-            pendingSubmitWithZeros = null;
         }
 
-        function updateMissingRubricPanelIfOpen() {
-            const overlay = document.getElementById('missingRubricOverlay');
-            if (!overlay || overlay.classList.contains('d-none')) return;
-            const items = getUnscoredRubricItems();
-            if (!items.length) {
-                closeMissingRubricPanel();
-                return;
+        function focusFeedbackField() {
+            closeFeedbackWarning();
+            const field = document.getElementById('evalComments');
+            if (!field) return;
+            const content = document.querySelector('.eval-rubric-content');
+            if (content) {
+                content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
             }
-            renderMissingRubricList(items);
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus({ preventScroll: true });
         }
 
-        function focusFirstMissingRubric() {
-            closeMissingRubricPanel();
-            const items = getUnscoredRubricItems();
-            if (!items.length) return;
-            const first = items[0];
-            markMissingRubric(items);
-            first.item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (first.slider) first.slider.focus({ preventScroll: true });
+        function highlightFeedbackField() {
+            const field = document.getElementById('evalComments');
+            if (!field) return;
+            field.classList.remove('feedback-missing');
+            void field.offsetWidth;
+            field.classList.add('feedback-missing');
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus({ preventScroll: true });
         }
 
-        function confirmSubmitWithZeros() {
-            const callback = pendingSubmitWithZeros;
-            pendingSubmitWithZeros = null;
-            closeMissingRubricPanel();
-            if (typeof callback === 'function') callback();
+        function clearFeedbackHighlight() {
+            const field = document.getElementById('evalComments');
+            if (field) field.classList.remove('feedback-missing');
         }
 
         function updateTotalScore() {
@@ -1245,8 +1199,8 @@
             }
 
             // 3. REINICIAR SLIDERS
-            closeMissingRubricPanel();
-            document.querySelectorAll('#evalModal .rubric-item.rubric-missing').forEach(el => el.classList.remove('rubric-missing'));
+            closeFeedbackWarning();
+            clearFeedbackHighlight();
             document.querySelectorAll('.rubric-slider').forEach(slider => {
                 slider.value = 0;
                 const valId = slider.id.replace('r_', 'val_');
@@ -1351,7 +1305,7 @@
         }
 
         // Enviar la evaluación
-        async function submitEval(skipMissingCheck) {
+        async function submitEval() {
             if (phase1Maintenance) {
                 showToast('La evaluación de resúmenes está en mantenimiento. Intenta más tarde.', 'warning');
                 return;
@@ -1361,20 +1315,13 @@
 
             if (comments.length < MIN_FEEDBACK_CHARS) {
                 updateFeedbackCounter();
-                showToast(`La retroalimentación es muy corta. Escribe al menos ${MIN_FEEDBACK_CHARS} caracteres (llevas ${comments.length}).`, 'warning');
+                const faltan = MIN_FEEDBACK_CHARS - comments.length;
+                showFeedbackWarning(`Tu retroalimentación tiene ${comments.length} caracteres. Faltan ${faltan} para llegar al mínimo de ${MIN_FEEDBACK_CHARS}.`);
+                highlightFeedbackField();
                 return;
             }
-
-            if (!skipMissingCheck) {
-                const missing = getUnscoredRubricItems();
-                if (missing.length) {
-                    markMissingRubric(missing);
-                    showMissingRubricPanel(missing, () => submitEval(true));
-                    return;
-                }
-            }
-
-            document.querySelectorAll('.rubric-item.rubric-missing').forEach(el => el.classList.remove('rubric-missing'));
+            clearFeedbackHighlight();
+            closeFeedbackWarning();
 
             if (!confirm(`¿Confirmas la evaluación?\nPuntaje Total: ${finalScore}/100`)) return;
 

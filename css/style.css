@@ -957,21 +957,19 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ============================================================
-   RUBRICA — rubros pendientes (Fase 1)
+   RETROALIMENTACIÓN INCOMPLETA (Fase 1)
    ============================================================ */
-@keyframes rubricBlink {
+@keyframes feedbackBlink {
   0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
   50% { box-shadow: 0 0 0 5px rgba(220, 53, 69, 0.35); }
 }
 
-.rubric-item.rubric-missing {
-  outline: 2px solid rgba(220, 53, 69, 0.7);
-  outline-offset: 3px;
-  border-radius: 8px;
-  animation: rubricBlink 0.9s ease-in-out 4;
+textarea#evalComments.feedback-missing {
+  border: 2px solid #dc3545 !important;
+  animation: feedbackBlink 0.9s ease-in-out 4;
 }
 
-.missing-rubric-overlay {
+.eval-warning-overlay {
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -982,27 +980,15 @@ h1, h2, h3, h4, h5, h6 {
   background: rgba(0, 0, 0, 0.45);
 }
 
-.missing-rubric-card {
+.eval-warning-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 440px;
   max-height: 82vh;
   overflow-y: auto;
   background: #fff;
   border-radius: 14px;
   padding: 1rem 1.15rem;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.35);
-}
-
-.missing-rubric-card ul {
-  padding-left: 1.1rem;
-}
-
-.missing-rubric-card li {
-  margin-bottom: 0.35rem;
-}
-
-.missing-rubric-card li strong {
-  color: var(--unam-blue);
 }
 
 /* ============================================================
