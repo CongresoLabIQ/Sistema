@@ -209,7 +209,7 @@ Pares clave-valor para configuración del sistema.
 
 | Columna | Tipo | Descripción |
 |---|---|---|
-| Clave | string | `event_date`, `evaluator_code`, `submission_deadline`, `presentation_deadline`, `encuentroiq_mode`, `help_email`, `contacto_evento`, `awards_email` |
+| Clave | string | `event_date`, `evaluator_code`, `submission_deadline`, `presentation_deadline`, `encuentroiq_mode`, `evaluation_maintenance`, `evaluation_maintenance_message`, `help_email`, `contacto_evento`, `awards_email` |
 | Valor | string | Valor correspondiente |
 
 ---

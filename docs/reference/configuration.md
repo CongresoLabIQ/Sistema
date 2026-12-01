@@ -55,6 +55,8 @@ La hoja de cálculo activa se obtiene con `SpreadsheetApp.getActiveSpreadsheet()
 | `evaluator_code` | `LABIQ2026` | Código secreto para registro de evaluadores |
 | `submission_deadline` | `2026-07-10T18:00:00.000Z` | Fecha límite (ISO 8601) para la subida de trabajos en Fase 1; vacío = sin límite. Bloquea `submitWork` en el backend una vez vencida |
 | `encuentroiq_mode` | `0` | Modo del formulario de subida de trabajos: `0` = FESZ, `1` = EncuentroIQ. Se cambia con el toggle del panel admin (`setConfig('encuentroiq_mode', ...)`) y se lee en `getConfig` para aplicar el modo a todos los usuarios. También cambia el reparto de horarios y los criterios de premiación |
+| `evaluation_maintenance` | `0` | `1` bloquea la evaluación de resúmenes (Fase 1) para todos los evaluadores: el panel muestra "Sistema en mantenimiento" y `submitEvaluation` rechaza envíos. Se controla con el toggle del panel admin (`setConfig('evaluation_maintenance', ...)`) |
+| `evaluation_maintenance_message` | `""` | Mensaje opcional que se muestra en la pantalla de mantenimiento de la evaluación de resúmenes |
 | `presentation_deadline` | `2026-10-28T23:00:00-06:00` | Fecha límite ISO 8601 para subir presentaciones orales; vacío = sin límite. Se devuelve en `getConfig` y la aplica `submitPresentation` |
 | `help_email` | `sistema.congresolabiq@gmail.com` | Correo opcional que recibe avisos de `requestHelp`. Vacío = solo se registra en `help_requests` |
 | `contacto_evento` | `contacto@ejemplo.com` | Correo de contacto incluido en la fe de erratas (`notifyAgendaCorrection`) |

@@ -249,7 +249,9 @@ function doGet(e) {
         submission_deadline: obtenerFechaLimiteSubida(),
         presentation_deadline: leerClaveConfig('presentation_deadline', ''),
         event_date: obtenerFechaEvento(),
-        encuentroiq_mode: leerClaveConfig('encuentroiq_mode', '0')
+        encuentroiq_mode: leerClaveConfig('encuentroiq_mode', '0'),
+        evaluation_maintenance: leerClaveConfig('evaluation_maintenance', '0'),
+        evaluation_maintenance_message: leerClaveConfig('evaluation_maintenance_message', '')
       } };
     }
   } catch (error) {
@@ -657,6 +659,9 @@ function doPost(e) {
     }
 
     else if (data.action === 'submitEvaluation') {
+      if (leerClaveConfig('evaluation_maintenance', '0') === '1') {
+        throw new Error('La evaluación de resúmenes está temporalmente en mantenimiento. Intenta de nuevo más tarde.');
+      }
       const eSheet = db.getSheetByName('evaluations');
       const h = eSheet.getDataRange().getValues()[0].map(h => String(h).trim().toLowerCase());
       const row = new Array(h.length).fill("");

@@ -302,6 +302,8 @@ Envía a cada evaluador un correo con los trabajos de Fase 1 que tiene asignados
 }
 ```
 
+Si `evaluation_maintenance = 1` en la hoja `config`, la llamada se rechaza con `{ success: false, error: "La evaluación de resúmenes está temporalmente en mantenimiento..." }`.
+
 #### `submitLiveEvaluation`
 
 ```json

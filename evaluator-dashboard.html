@@ -77,10 +77,30 @@
                     <h4 class="text-secondary mb-0">Evaluación de Escritos</h4>
                     <button class="btn btn-sm btn-outline-primary" onclick="loadPhase1()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Actualizar</button>
                 </div>
-                <div class="alert alert-info">
+                <div class="alert alert-info" id="phase1Instructions">
                     <strong>Instrucciones:</strong> Abre el PDF de cada trabajo, califícalo del 0 al 100.
                     Solo ves los trabajos que aún <strong>no has evaluado</strong>.
                     <br><small>La retroalimentación debe tener al menos <strong>50 caracteres</strong> para poder enviar la evaluación.</small>
+                </div>
+                <div id="phase1Maintenance" class="d-none">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body py-5">
+                            <div class="empty-state">
+                                <div class="empty-state-icon" aria-hidden="true">
+                                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                                    </svg>
+                                </div>
+                                <h3 class="empty-state-title">Sistema en mantenimiento</h3>
+                                <p class="empty-state-desc">
+                                    La evaluación de resúmenes (Fase 1) está temporalmente en mantenimiento
+                                    mientras actualizamos la rúbrica. Los trabajos ya evaluados no se ven afectados.
+                                </p>
+                                <p class="mb-2"><span class="badge bg-warning text-dark fs-6">Evaluación de resúmenes no disponible por el momento</span></p>
+                                <p class="text-muted small mb-0" id="phase1MaintenanceMessage">Vuelve a intentarlo más tarde. Si tienes dudas, contacta al comité organizador.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div id="phase1List" class="row">
                     <div class="col-md-6 mb-3">
@@ -750,6 +770,7 @@
         let currentLiveWorkId = null;   // Fase 2
         let allAssignments = [];
         let allLiveAssignments = [];
+        let phase1Maintenance = false;  // Bloqueo global de evaluación de resúmenes
 
         // Mínimo de caracteres exigido en la retroalimentación (Fase 1)
         const MIN_FEEDBACK_CHARS = 50;
@@ -787,6 +808,16 @@
             loadPhase1();
             loadPhase2();
 
+            // Revisa cada minuto si el administrador activó/desactivó el mantenimiento.
+            setInterval(async () => {
+                const modal = document.getElementById('evalModal');
+                if (modal && modal.classList.contains('show')) return;
+                try {
+                    const cfg = await window.apiClient.getConfig();
+                    if ((cfg.evaluation_maintenance === '1') !== phase1Maintenance) loadPhase1();
+                } catch (e) { /* el sondeo no debe interrumpir al evaluador */ }
+            }, 60000);
+
             try {
                 const cfg = await window.apiClient.getConfig();
                 if (cfg.encuentroiq_mode === '1') {
@@ -813,7 +844,31 @@
 
         async function loadPhase1() {
             const container = document.getElementById('phase1List');
+            const maintenanceEl = document.getElementById('phase1Maintenance');
+            const instructionsEl = document.getElementById('phase1Instructions');
             container.innerHTML = `<div class="col-12 text-center py-4"><div class="spinner-border text-primary"></div></div>`;
+
+            // El estado de mantenimiento se guarda en el backend (hoja config)
+            // para que aplique a todos los evaluadores.
+            try {
+                const cfg = await window.apiClient.getConfig();
+                phase1Maintenance = cfg.evaluation_maintenance === '1';
+                const extraMsg = document.getElementById('phase1MaintenanceMessage');
+                if (extraMsg && cfg.evaluation_maintenance_message) {
+                    extraMsg.textContent = cfg.evaluation_maintenance_message;
+                }
+            } catch (e) {
+                // Si no se puede consultar, se mantiene el último estado conocido.
+            }
+
+            if (phase1Maintenance) {
+                container.innerHTML = '';
+                if (maintenanceEl) maintenanceEl.classList.remove('d-none');
+                if (instructionsEl) instructionsEl.classList.add('d-none');
+                return;
+            }
+            if (maintenanceEl) maintenanceEl.classList.add('d-none');
+            if (instructionsEl) instructionsEl.classList.remove('d-none');
 
             const system = new EvaluationAssignment();
             // Ahora esta función traerá todos (pendientes y completados)
@@ -945,6 +1000,10 @@
 
         // --- Función para limpiar y abrir el modal ---
         function openEval(assignId, workId, title, url, semester) {
+            if (phase1Maintenance) {
+                showToast('La evaluación de resúmenes está en mantenimiento. Intenta más tarde.', 'warning');
+                return;
+            }
             currentAssignmentId = assignId;
             currentWorkId = workId;
 
@@ -1107,6 +1166,10 @@
 
         // Enviar la evaluación
         async function submitEval() {
+            if (phase1Maintenance) {
+                showToast('La evaluación de resúmenes está en mantenimiento. Intenta más tarde.', 'warning');
+                return;
+            }
             const cumpleSi = document.getElementById('cumpleSi').checked;
             const cumpleNo = document.getElementById('cumpleNo').checked;
 
