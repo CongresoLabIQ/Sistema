@@ -45,7 +45,7 @@
 ### 👨‍🏫 Para Evaluadores
 | Funcionalidad | Descripción |
 |---|---|
-| ⚖️ **Evaluación Fase 1** | Rúbrica detallada (8 criterios, 100 pts) con sliders interactivos |
+| ⚖️ **Evaluación Fase 1** | Rúbrica detallada (23 rubros, 100 pts) con sliders interactivos |
 | 🎤 **Evaluación Fase 2** | Evaluación de presentaciones orales/póster en vivo |
 | 💾 **Borrador automático** | Guardado de progreso sin pérdida de datos |
 
@@ -54,7 +54,7 @@
 |---|---|
 | 📋 **Panel centralizado** | Dashboard con estadísticas y tabla de progreso filtrable |
 | 🔄 **Asignación inteligente** | Distribución aleatoria de trabajos entre evaluadores (3 por trabajo) |
-| ✅ **Dictaminación masiva** | Finalización de evaluaciones con cálculo de puntajes y detección de "no cumple extensión" |
+| ✅ **Dictaminación masiva** | Finalización de evaluaciones con cálculo de puntajes y clasificación automática |
 | 📅 **Gestión de horarios** | Programación de presentaciones orales (20 min por slot) y póster |
 | 🏆 **Generación de certificados** | Creación automatizada desde plantilla de Google Slides |
 | 📧 **Notificaciones** | Envío de agendas y veredictos por correo electrónico |
@@ -189,16 +189,15 @@ Asignación a 3 evaluadores (automática o manual)
       │
       ▼
 Evaluación Fase 1 — Rúbrica documental (100 pts)
-  • Pertinencia (10) · Objetivos (10) · Marco teórico (10)
-  • Metodología (15) · Resultados (20) · Conclusiones (10)
-  • Bibliografía (10) · Redacción (15)
-  • Si "No cumple extensión" → Rechazo automático
+  • Título (2) · Semestre (1) · Autores (2) · Resumen (10)
+  • Palabras clave (2) · Objetivo general (10) · Introducción (10)
+  • Metodología (20) · Resultados (25) · Conclusiones (15) · Referencia (3)
       │
       ▼
 Dictaminación masiva
   • Oral: Top 2 por semestre (20 min c/u)
   • Póster: Resto de trabajos aceptados
-  • Rechazo: < 60 pts o pertinencia < 6
+  • Rechazo: < 60 pts
       │
       ▼
 Evaluación Fase 2 — Presentación en vivo

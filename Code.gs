@@ -671,8 +671,14 @@ function doPost(e) {
       row[h.indexOf('total_score')] = data.total_score;
       row[h.indexOf('comentarios')] = data.comentarios;
       row[h.indexOf('timestamp')] = new Date();
-      if (h.indexOf('score_pertinencia') > -1) row[h.indexOf('score_pertinencia')] = data.score_pertinencia;
-      if (h.indexOf('cumple_extension') > -1) row[h.indexOf('cumple_extension')] = data.cumple_extension === false ? 'no' : 'si';
+      // Estos campos se conservan por compatibilidad con evaluaciones anteriores,
+      // pero la rúbrica actual ya no los utiliza.
+      if (h.indexOf('score_pertinencia') > -1 && data.score_pertinencia !== undefined && data.score_pertinencia !== null) {
+        row[h.indexOf('score_pertinencia')] = data.score_pertinencia;
+      }
+      if (h.indexOf('cumple_extension') > -1 && data.cumple_extension !== undefined && data.cumple_extension !== null) {
+        row[h.indexOf('cumple_extension')] = data.cumple_extension === false ? 'no' : 'si';
+      }
       
       eSheet.appendRow(row);
 
@@ -1659,8 +1665,6 @@ function calcularDictamenBackend(db) {
     if (wEvals.length < minEvals) return;
 
     const avgTotal = parseFloat((wEvals.reduce((s, c) => s + Number(c.total_score || 0), 0) / wEvals.length).toFixed(1));
-    const avgPert = parseFloat((wEvals.reduce((s, c) => s + Number(c.score_pertinencia || 0), 0) / wEvals.length).toFixed(1));
-    const algunaNoCumple = wEvals.some(e => String(e.cumple_extension || '').toLowerCase() === 'no');
     const feedback = wEvals.map((e, i) => `Juez ${i + 1}: ${e.comentarios}`).join('\n\n');
     const student = users.find(u => u.id === w.student_id) || {};
 
@@ -1672,9 +1676,7 @@ function calcularDictamenBackend(db) {
       student_name: student.name || '',
       semester: w.semester,
       avgScore: avgTotal,
-      avgPertinencia: avgPert,
       evaluaciones: wEvals.length,
-      cumpleExtension: !algunaNoCumple,
       feedback: feedback,
       defaultStatus: '',
       auditorio: '',
@@ -1683,7 +1685,7 @@ function calcularDictamenBackend(db) {
   });
 
   if (isEncuentro) {
-    // Ranking puro global: sin filtros por puntaje, extensión ni semestre.
+    // Ranking puro global: sin filtros por puntaje ni semestre.
     resultados.sort((a, b) => b.avgScore - a.avgScore);
     resultados.forEach((r, i) => {
       if (i < 2) r.defaultStatus = 'accepted_oral';
@@ -1696,7 +1698,7 @@ function calcularDictamenBackend(db) {
     Object.keys(porSemestre).forEach(sem => {
       const grupo = porSemestre[sem].sort((a, b) => b.avgScore - a.avgScore);
       grupo.forEach((r, rank) => {
-        const rechazar = !r.cumpleExtension || r.avgScore < 60 || r.avgPertinencia < 6;
+        const rechazar = r.avgScore < 60;
         if (rechazar) r.defaultStatus = 'rejected';
         else if (rank === 0 || rank === 1) r.defaultStatus = 'accepted_oral';
         else r.defaultStatus = 'accepted_poster';

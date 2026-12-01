@@ -15,7 +15,7 @@ Evaluación de trabajos           Evaluación de presentaciones
 escritos mediante rúbrica        orales/cartel en vivo
    ↓                                     ↓
 3 evaluadores por trabajo         Jurados asignados por sala
-Rúbrica de 8 criterios (100 pts) 6 criterios temáticos
+Rúbrica de 23 rubros (100 pts)   6 criterios temáticos
 ```
 
 ---
@@ -34,22 +34,25 @@ Cada trabajo recibe **3 evaluadores**, seleccionados con estas reglas:
 
 ### 2. Rúbrica
 
-| # | Criterio | Peso | ¿Qué mide? |
-|---|---|---|---|
-| 1 | Pertinencia | 10 pts | Relevancia para la ingeniería química |
-| 2 | Objetivos | 10 pts | Claridad y pertinencia de los objetivos |
-| 3 | Marco teórico | 10 pts | Fundamentación y antecedentes |
-| 4 | Metodología | 15 pts | Descripción del método y procedimiento |
-| 5 | Resultados | 20 pts | Presentación y análisis de resultados |
-| 6 | Conclusiones | 10 pts | Coherencia y aportaciones |
-| 7 | Bibliografía | 10 pts | Calidad y formato de referencias |
-| 8 | Redacción | 15 pts | Ortografía, claridad y estructura |
+La rúbrica se califica **rubro por rubro**; el sistema suma los subtotales de cada categoría.
+
+| Categoría | Rubros | Puntos |
+|---|---|---:|
+| Título del proyecto | Breve y claro · Refleja el contenido central | 2 |
+| Semestre que cursa | Indica el número de semestre | 1 |
+| Autores | Formato solicitado · Profesor(a) a cargo primero | 2 |
+| Resumen | Breve y conciso · Contribución · Límite de 250 palabras | 10 |
+| Palabras clave | Cinco palabras · Identifican el tema central | 2 |
+| Objetivo general | Explícito · Congruente con el título · Verbo en infinitivo | 10 |
+| Introducción | General a particular · Justificación · Citas con corchetes numerados | 10 |
+| Metodología | Permite replicar y validar los resultados | 20 |
+| Resultados | Hallazgos claros y lógicos · Refleja la metodología | 25 |
+| Conclusiones | Aportaciones o hallazgos · Relevancia | 15 |
+| Referencia | Formato solicitado · Citadas en la introducción | 3 |
 
 **Total: 100 puntos**
 
-### 3. Evaluación de extensión
-
-El evaluador indica si el trabajo **cumple con la extensión** requerida. Si **cualquier** evaluador marca "No", el trabajo se rechaza automáticamente, sin importar su puntuación.
+> El límite de 250 palabras forma parte del rubro **Resumen** (2 pts). Ya no existe un rechazo automático por extensión ni criterios de pertinencia.
 
 ---
 
@@ -62,18 +65,13 @@ Entrada: works + evaluations
 Salida: Cada work con status actualizado
 
 Para cada work con >= 2 evaluaciones:
-  Si alguna evaluation.cumple_extension == 'no':
-    status = rejected
-    continue
-
   avgScore = promedio(total_score)
-  avgPert = promedio(score_pertinencia)
-
-  Si avgScore < 60 O avgPert < 6:
-    status = rejected
-    continue
 
   // Clasificación intra-semestre
+  Si avgScore < 60:
+    status = rejected
+    continue
+
   Si rank == 0:  // Mejor puntuado del semestre
     status = accepted_oral
     sala = UMIEZ
@@ -174,9 +172,7 @@ Los ganadores se determinan por ciclo académico:
 ## Reglas de negocio clave
 
 1. **Mínimo 2 evaluaciones** por trabajo para dictaminar
-2. **Cualquier "no cumple extensión"** → rechazo automático
-3. **Pertinencia < 6** → rechazo (incluso con puntuación alta)
-4. **Score total < 60** → rechazo
-5. **Top 2 por semestre** → oral (el resto aceptado va a póster)
-6. **20 minutos** por presentación oral
-7. **12 certificados** de ganadores (2 por categoría × 3 ciclos × 2 modalidades)
+2. **Score total < 60** → rechazo
+3. **Top 2 por semestre** → oral (el resto aceptado va a póster)
+4. **20 minutos** por presentación oral
+5. **12 certificados** de ganadores (2 por categoría × 3 ciclos × 2 modalidades)

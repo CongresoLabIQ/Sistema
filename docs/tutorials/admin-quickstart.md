@@ -91,14 +91,13 @@ El sistema automáticamente:
 
 | Acción | Detalle |
 |---|---|
-| **Calcula promedios** | Promedia puntuaciones y pertinencia de todos los evaluadores |
-| **Verifica extensión** | Si algún evaluador marcó "No cumple extensión" → **Rechaza** |
+| **Calcula promedios** | Promedia las puntuaciones totales de todos los evaluadores |
 | **Clasifica por semestre** | Agrupa trabajos por semestre académico |
 | **Selecciona orales** | **Top 2** de cada semestre → presentación oral (20 min) |
 | **Asigna salas** | 1er lugar → **UMIEZ**, 2do lugar → **Auditorio Principal** |
 | **Programa horarios** | Slots de 20 minutos intercalando ciclos |
 | **Asigna póster** | Resto de trabajos aceptados → sesión de carteles |
-| **Rechaza** | Promedio < 60 pts o pertinencia < 6 |
+| **Rechaza** | Promedio < 60 pts |
 | **Notifica** | Envía correo a cada estudiante con su resultado |
 
 ---

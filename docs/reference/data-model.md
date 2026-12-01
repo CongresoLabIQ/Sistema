@@ -89,8 +89,8 @@ Evaluaciones documentales (Fase 1).
 | `work_id` | string | UUID del trabajo |
 | `evaluator_id` | string | UUID del evaluador |
 | `total_score` | number | Puntuación total (0-100) |
-| `score_pertinencia` | number | Puntuación de pertinencia (0-10) |
-| `cumple_extension` | string | `si` o `no` |
+| `score_pertinencia` | number | *Legacy* — ya no se usa con la rúbrica actual |
+| `cumple_extension` | string | *Legacy* — ya no se usa con la rúbrica actual |
 | `comentarios` | string | Retroalimentación del evaluador |
 | `timestamp` | datetime | Fecha de evaluación |
 

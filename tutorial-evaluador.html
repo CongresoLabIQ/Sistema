@@ -267,6 +267,15 @@
       margin-bottom: 6px;
     }
 
+    .practice-group-title {
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: var(--primary);
+      margin: 10px 0 4px;
+      padding-left: 6px;
+      border-left: 3px solid var(--primary);
+    }
+
     .rubric-row label {
       font-size: 0.82rem;
       font-weight: 600;
@@ -714,45 +723,54 @@
           <div style="margin-top:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <strong style="color:var(--primary);">📋 Evaluación: IQ-042</strong>
-              <span class="badge bg-warning text-dark" id="practiceExtensionBadge" style="font-size:0.7rem;">Extensión: Pendiente</span>
-            </div>
-
-            <div style="background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:10px;border:1px solid var(--border);">
-              <div style="font-size:0.8rem;font-weight:600;margin-bottom:4px;">📏 ¿Cumple con la extensión?</div>
-              <div style="display:flex;gap:12px;">
-                <label style="font-size:0.85rem;cursor:pointer;">
-                  <input type="radio" name="pExtension" value="si" onchange="togglePracticeExtension(true)"> Sí
-                </label>
-                <label style="font-size:0.85rem;cursor:pointer;">
-                  <input type="radio" name="pExtension" value="no" onchange="togglePracticeExtension(false)"> No
-                </label>
-              </div>
-              <div id="practiceExtNotice" style="display:none;font-size:0.8rem;color:var(--danger);font-weight:600;margin-top:4px;">
-                ⚠️ Si no cumple extensión → rechazo automático, no se evalúa rúbrica.
-              </div>
+              <span class="badge bg-secondary" style="font-size:0.7rem;">23 rubros · 100 pts</span>
             </div>
 
             <div id="practiceRubric">
-              <div style="font-weight:700;font-size:0.82rem;color:var(--primary);margin-bottom:6px;">Parte 1: Contenido del Documento (90 pts)</div>
+              <div class="practice-group-title">Título del proyecto (2 pts)</div>
+              <div class="rubric-row"><label>Título breve y claro (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Refleja el contenido central (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
 
-              <div class="rubric-row"><label>Resumen (0-10)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="10" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Justificación (0-10)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="10" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Objetivos (0-15)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="15" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Introducción (0-10)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="10" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Metodología (0-10)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="10" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Resultados (0-15)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="15" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Conclusiones (0-15)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="15" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Referencias (0-5)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="5" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="practice-group-title">Semestre que cursa (1 pt)</div>
+              <div class="rubric-row"><label>Indica el número de semestre (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
 
-              <hr style="margin:8px 0;">
+              <div class="practice-group-title">Autores (2 pts)</div>
+              <div class="rubric-row"><label>Cumple con el formato solicitado (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Profesor(a) a cargo primero (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
 
-              <div style="font-weight:700;font-size:0.82rem;color:var(--success);margin-bottom:6px;">Parte 2: Pertinencia e Innovación (10 pts)</div>
+              <div class="practice-group-title">Resumen (10 pts)</div>
+              <div class="rubric-row"><label>Breve y conciso (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Describe su contribución (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Cumple el límite de 250 palabras (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
 
-              <div class="rubric-row"><label>Factibilidad (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Innovación (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Integración (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Programa (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
-              <div class="rubric-row"><label>Ética (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="practice-group-title">Palabras clave (2 pts)</div>
+              <div class="rubric-row"><label>Cinco palabras (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Identifican el tema central (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Objetivo general (10 pts)</div>
+              <div class="rubric-row"><label>Explícito y marca el rumbo (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Congruente con el título (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Verbo en infinitivo (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Introducción (10 pts)</div>
+              <div class="rubric-row"><label>De lo general a lo particular (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Justificación de la investigación (0-4)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="4" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Citas con corchetes numerados (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Metodología (20 pts)</div>
+              <div class="rubric-row"><label>Permite replicar y validar (0-20)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="20" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Resultados (25 pts)</div>
+              <div class="rubric-row"><label>Hallazgos claros y lógicos (0-20)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="20" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Refleja la metodología (0-5)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="5" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Conclusiones (15 pts)</div>
+              <div class="rubric-row"><label>Aportaciones o hallazgos (0-10)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="10" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Relevancia acorde al objetivo (0-5)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="5" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+
+              <div class="practice-group-title">Referencia (3 pts)</div>
+              <div class="rubric-row"><label>Formato solicitado (0-2)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="2" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
+              <div class="rubric-row"><label>Citadas en la introducción (0-1)</label><div class="range-wrap"><input type="range" class="form-range rubric-slider-practice" min="0" max="1" step="1" value="0" oninput="updatePracticeTotal()"></div><span class="val-badge">0</span></div>
             </div>
 
             <div class="tutorial-score-card" id="practiceScoreCard">
@@ -855,10 +873,10 @@
 
         <div id="quizArea">
           <div class="mb-3" id="q1">
-            <p style="font-weight:600;font-size:0.9rem;">1️⃣ ¿Qué pasa si seleccionas "No" en la pregunta de extensión?</p>
-            <div class="quiz-option" onclick="selectQuiz('q1',0)"><input type="radio" name="q1" value="0"> El trabajo se marca como pendiente</div>
-            <div class="quiz-option" onclick="selectQuiz('q1',1)"><input type="radio" name="q1" value="1"> El trabajo se rechaza automáticamente</div>
-            <div class="quiz-option" onclick="selectQuiz('q1',2)"><input type="radio" name="q1" value="2"> El evaluador debe escribir una justificación extra</div>
+            <p style="font-weight:600;font-size:0.9rem;">1️⃣ ¿Cómo se califica un trabajo en la Fase 1?</p>
+            <div class="quiz-option" onclick="selectQuiz('q1',0)"><input type="radio" name="q1" value="0"> Con una sola calificación global de 0 a 100</div>
+            <div class="quiz-option" onclick="selectQuiz('q1',1)"><input type="radio" name="q1" value="1"> Rubro por rubro; el sistema suma subtotales y el total sobre 100</div>
+            <div class="quiz-option" onclick="selectQuiz('q1',2)"><input type="radio" name="q1" value="2"> Solo con los comentarios del evaluador</div>
           </div>
 
           <div class="mb-3" id="q2">
@@ -1109,23 +1127,6 @@
     }
 
     // ======== STEP 4: Practice Rubric ========
-    let practiceExtOk = null;
-
-    function togglePracticeExtension(ok) {
-      practiceExtOk = ok;
-      const badge = document.getElementById('practiceExtensionBadge');
-      const notice = document.getElementById('practiceExtNotice');
-      if (!ok) {
-        badge.textContent = 'Extensión: No cumple ❌';
-        badge.className = 'badge bg-danger';
-        notice.style.display = 'block';
-      } else {
-        badge.textContent = 'Extensión: Cumple ✅';
-        badge.className = 'badge bg-success';
-        notice.style.display = 'none';
-      }
-    }
-
     function updatePracticeTotal() {
       const sliders = document.querySelectorAll('.interactive-area .rubric-slider-practice');
       let total = 0;
@@ -1149,16 +1150,6 @@
       const total = parseInt(document.getElementById('practiceTotalScore').textContent);
       const comments = document.getElementById('practiceComments').value.trim();
 
-      if (practiceExtOk === null) {
-        fb.className = 'feedback-box error';
-        fb.textContent = '❌ Debes indicar si el trabajo cumple con la extensión.';
-        return;
-      }
-      if (practiceExtOk === false) {
-        fb.className = 'feedback-box warning';
-        fb.textContent = '⚠️ Simulación: Trabajo rechazado por no cumplir extensión. No se requiere rúbrica.';
-        return;
-      }
       if (comments.length < 10) {
         fb.className = 'feedback-box error';
         fb.textContent = '❌ La retroalimentación es muy corta. Escribe al menos 10 caracteres (en el sistema real son 50).';

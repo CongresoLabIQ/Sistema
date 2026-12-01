@@ -2,7 +2,7 @@
 
 > **Audiencia:** Evaluadores/docentes del congreso
 > **Duración:** 15-20 minutos por trabajo
-> **Resultado:** Evaluación completa de un trabajo usando la rúbrica de 8 criterios
+> **Resultado:** Evaluación completa de un trabajo usando la rúbrica de 23 rubros (100 puntos)
 
 ---
 
@@ -40,35 +40,39 @@
 
 ## Paso 3: Usar la rúbrica
 
-La rúbrica tiene **8 criterios** que suman **100 puntos**:
+La rúbrica tiene **11 categorías** y **23 rubros** que suman **100 puntos**. Califica cada rubro de 0 a su puntaje máximo; el sistema suma los subtotales automáticamente.
 
-| Criterio | Puntos máximos | ¿Qué evaluar? |
-|---|---|---|
-| **Pertinencia** | 10 | Relevancia del tema para la ingeniería química |
-| **Objetivos** | 10 | Claridad y alcance de los objetivos planteados |
-| **Marco teórico** | 10 | Fundamentación teórica y antecedentes |
-| **Metodología** | 15 | Descripción del método, materiales y procedimiento |
-| **Resultados** | 20 | Presentación, análisis e interpretación de resultados |
-| **Conclusiones** | 10 | Coherencia con objetivos y aportaciones |
-| **Bibliografía** | 10 | Calidad, actualidad y formato de las referencias |
-| **Redacción** | 15 | Ortografía, gramática, claridad y estructura |
+| Categoría | Rubro | Puntos |
+|---|---|---:|
+| **Título del proyecto** | El título es breve y claro | 1 |
+| | Refleja el contenido central del trabajo | 1 |
+| **Semestre que cursa** | Indica el número de semestre | 1 |
+| **Autores** | Cumple con el formato solicitado | 1 |
+| | Coloca primero el nombre del profesor(a) a cargo | 1 |
+| **Resumen** | Presenta de manera breve y concisa el contenido | 4 |
+| | Describe la forma en que se desarrolló su principal contribución | 4 |
+| | Cumple con el límite de 250 palabras | 2 |
+| **Palabras clave** | Cumple con el número de cinco palabras permitidas | 1 |
+| | Identifican rápidamente el tema central | 1 |
+| **Objetivo general** | Es explícito y marca el rumbo del trabajo | 4 |
+| | Responde al propósito central y es congruente con el título | 4 |
+| | Está redactado con un verbo en infinitivo | 2 |
+| **Introducción** | Presenta el tema de lo general a lo particular | 4 |
+| | Incluye la justificación de su investigación | 4 |
+| | Resume investigaciones recientes citadas con corchetes numerados | 2 |
+| **Metodología** | Permite replicar y validar los resultados | 20 |
+| **Resultados** | Hallazgos claros y lógicos que responden al objetivo | 20 |
+| | Refleja la metodología empleada | 5 |
+| **Conclusiones** | Principales aportaciones o hallazgos | 10 |
+| | Relevancia científica, tecnológica, social y/o educativa | 5 |
+| **Referencia** | Cumplen con el formato solicitado | 2 |
+| | Se encuentran citadas en la introducción | 1 |
 
-Usa los **sliders interactivos** para asignar cada puntuación. El total se calcula automáticamente.
+Usa los **sliders interactivos** para asignar cada puntuación. El sistema calcula el subtotal de cada categoría y el total sobre 100.
 
 ---
 
-## Paso 4: Verificar la extensión
-
-Localiza el interruptor **"¿Cumple con la extensión requerida?"**
-
-- **SÍ** → El trabajo cumple con el límite de páginas establecido
-- **NO** → El trabajo excede o no alcanza la extensión solicitada
-
-> ⚠️ **Importante:** Si marcas "No", el trabajo será **automáticamente rechazado** en la dictaminación, independientemente de su puntuación.
-
----
-
-## Paso 5: Agregar comentarios
+## Paso 4: Agregar comentarios
 
 Escribe retroalimentación constructiva en el campo **"Comentarios"**. Sé específico:
 
@@ -78,7 +82,7 @@ Escribe retroalimentación constructiva en el campo **"Comentarios"**. Sé espec
 
 ---
 
-## Paso 6: Guardar o enviar
+## Paso 5: Guardar o enviar
 
 Tienes dos opciones:
 

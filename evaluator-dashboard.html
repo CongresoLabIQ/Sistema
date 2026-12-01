@@ -58,7 +58,7 @@
                 <button class="nav-link active" id="phase1-tab" data-bs-toggle="tab" data-bs-target="#phase1"
                     type="button">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                    Fase 1: Resumenes
+                    Fase 1: Resúmenes
                 </button>
             </li>
             <li class="nav-item">
@@ -78,7 +78,8 @@
                     <button class="btn btn-sm btn-outline-primary" onclick="loadPhase1()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Actualizar</button>
                 </div>
                 <div class="alert alert-info" id="phase1Instructions">
-                    <strong>Instrucciones:</strong> Abre el PDF de cada trabajo, califícalo del 0 al 100.
+                    <strong>Instrucciones:</strong> Abre el PDF de cada trabajo y califica cada rubro de la rúbrica
+                    del 0 a su puntaje máximo. El sistema calcula los subtotales y el total sobre 100 automáticamente.
                     Solo ves los trabajos que aún <strong>no has evaluado</strong>.
                     <br><small>La retroalimentación debe tener al menos <strong>50 caracteres</strong> para poder enviar la evaluación.</small>
                 </div>
@@ -169,7 +170,7 @@
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header bg-unam text-white">
-                    <h5 class="modal-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Evaluación de Resumenes</h5>
+                    <h5 class="modal-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Evaluación de Resúmenes</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
@@ -194,186 +195,273 @@
                         ✅ Evaluación enviada — solo vista previa
                     </div>
 
-                    <!-- ✅ ¿Cumple con la extensión? -->
-                    <div class="alert alert-warning border-start border-4 border-warning mb-3" id="cumpleExtensionSection">
-                        <div class="d-flex align-items-center gap-3 flex-wrap">
-                            <strong class="fs-6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg> ¿Cumple con la extensión?</strong>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="cumpleExtension" id="cumpleSi" value="si" onchange="toggleCumpleExtension()">
-                                <label class="form-check-label fw-bold text-success" for="cumpleSi">Sí</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="cumpleExtension" id="cumpleNo" value="no" onchange="toggleCumpleExtension()">
-                                <label class="form-check-label fw-bold text-danger" for="cumpleNo">No</label>
-                            </div>
-                        </div>
-                        <div id="cumpleWarning" class="d-none mt-2">
-                            <small class="text-danger fw-bold">Al seleccionar "No", el trabajo será rechazado directamente. No es necesario evaluar la rúbrica.</small>
+                    <div class="card bg-dark text-white text-center mb-3 shadow-sm">
+                        <div class="card-body py-2">
+                            <small class="text-uppercase opacity-75">Calificación Final</small>
+                            <h2 class="mb-0 fw-bold"><span id="totalRubricScore">0</span> / 100</h2>
                         </div>
                     </div>
 
                     <div id="rubricContainer">
-                    <div class="row">
-                        <!-- PARTE 1: ESTRUCTURA (90%) -->
-                        <div class="col-lg-7 border-end">
-                            <h6 class="bg-light p-2 fw-bold border-start border-primary border-4 mb-3">Parte 1:
-                                Contenido del Documento (90 pts)</h6>
-
-                            <!-- Criterio: Resumen -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Resumen (0-10%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_resumen">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Estructura, ¿Qué se hizo?, ¿Cuál fue el
-                                    resultado?</small>
-                                <input type="range" class="form-range rubric-slider" id="r_resumen" min="0" max="10"
-                                    step="1" value="0">
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="titulo">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Título del proyecto</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="titulo">0</span> / 2 pts</span>
                             </div>
-
-                            <!-- Criterio: Justificación -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Justificación (0-10%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_justificacion">0</span>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_titulo_breve">El título es breve y claro. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_titulo_breve">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_titulo_breve" min="0" max="1" step="1" value="0" data-category="titulo">
                                 </div>
-                                <small class="text-muted d-block mb-1">Problema detectado e ideas clave claras.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_justificacion" min="0"
-                                    max="10" step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Objetivos -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Objetivos (0-15%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_objetivos">0</span>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_titulo_contenido">Refleja el contenido central del trabajo. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_titulo_contenido">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_titulo_contenido" min="0" max="1" step="1" value="0" data-category="titulo">
                                 </div>
-                                <small class="text-muted d-block mb-1">Taxonomía de Bloom, objetivo general y
-                                    específicos.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_objetivos" min="0" max="15"
-                                    step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Introducción -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Introducción (0-10%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_introduccion">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Contraste de teorías y referencias
-                                    bibliográficas.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_introduccion" min="0"
-                                    max="10" step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Metodología -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Metodología (0-10%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_metodologia">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Materiales, herramientas y
-                                    procedimientos.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_metodologia" min="0" max="10"
-                                    step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Resultados -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Resultados y Análisis (0-15%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_resultados">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Tratamiento de datos, cuadros, figuras y
-                                    formato.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_resultados" min="0" max="15"
-                                    step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Conclusiones -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Conclusiones (0-15%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_conclusiones">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Relación con el cumplimiento de
-                                    objetivos.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_conclusiones" min="0"
-                                    max="15" step="1" value="0">
-                            </div>
-
-                            <!-- Criterio: Referencias -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between">
-                                    <label class="fw-bold">Referencias (0-5%)</label>
-                                    <span class="badge bg-primary fs-6 rubric-val" id="val_referencias">0</span>
-                                </div>
-                                <small class="text-muted d-block mb-1">Bibliografía actual y formato APA 7.</small>
-                                <input type="range" class="form-range rubric-slider" id="r_referencias" min="0" max="5"
-                                    step="1" value="0">
                             </div>
                         </div>
 
-                        <!-- PARTE 2: PERTINENCIA (10%) -->
-                        <div class="col-lg-5">
-                            <h6 class="bg-light p-2 fw-bold border-start border-success border-4 mb-3">Parte 2:
-                                Pertinencia e Innovación (10 pts)</h6>
-
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small">
-                                    <span>Factibilidad y pertinencia (0-2)</span>
-                                    <span class="fw-bold text-success rubric-val" id="val_factibilidad">0</span>
-                                </div>
-                                <input type="range" class="form-range rubric-slider" id="r_factibilidad" min="0" max="2"
-                                    step="1" value="0">
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="semestre">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Semestre que cursa</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="semestre">0</span> / 1 pt</span>
                             </div>
-
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small">
-                                    <span>Innovación (0-2)</span>
-                                    <span class="fw-bold text-success rubric-val" id="val_innovacion">0</span>
-                                </div>
-                                <input type="range" class="form-range rubric-slider" id="r_innovacion" min="0" max="2"
-                                    step="1" value="0">
-                            </div>
-
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small">
-                                    <span>Integración de conocimientos (0-2)</span>
-                                    <span class="fw-bold text-success rubric-val" id="val_integracion">0</span>
-                                </div>
-                                <input type="range" class="form-range rubric-slider" id="r_integracion" min="0" max="2"
-                                    step="1" value="0">
-                            </div>
-
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small">
-                                    <span>Cumplimiento del Programa (0-2)</span>
-                                    <span class="fw-bold text-success rubric-val" id="val_programa">0</span>
-                                </div>
-                                <input type="range" class="form-range rubric-slider" id="r_programa" min="0" max="2"
-                                    step="1" value="0">
-                            </div>
-
-                            <div class="mb-3 border-bottom pb-2">
-                                <div class="d-flex justify-content-between small">
-                                    <span>Ética y valores (0-2)</span>
-                                    <span class="fw-bold text-success rubric-val" id="val_etica">0</span>
-                                </div>
-                                <input type="range" class="form-range rubric-slider" id="r_etica" min="0" max="2"
-                                    step="1" value="0">
-                            </div>
-
-                            <!-- TOTAL -->
-                            <div class="card bg-dark text-white text-center mb-4 shadow">
-                                <div class="card-body py-2">
-                                    <small class="text-uppercase opacity-75">Calificación Final</small>
-                                    <h2 class="mb-0 fw-bold"><span id="totalRubricScore">0</span> / 100</h2>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_semestre_numero">Indica el número de semestre. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_semestre_numero">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_semestre_numero" min="0" max="1" step="1" value="0" data-category="semestre">
                                 </div>
                             </div>
-
                         </div>
-                    </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="autores">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Autores</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="autores">0</span> / 2 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_autores_formato">Cumple con el formato solicitado. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_autores_formato">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_autores_formato" min="0" max="1" step="1" value="0" data-category="autores">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_autores_profesor">Coloca primero el nombre del profesor(a) a cargo. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_autores_profesor">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_autores_profesor" min="0" max="1" step="1" value="0" data-category="autores">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="resumen">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Resumen</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="resumen">0</span> / 10 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_resumen_contenido">Presenta de manera breve y concisa el contenido del trabajo. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_resumen_contenido">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_resumen_contenido" min="0" max="4" step="1" value="0" data-category="resumen">
+                                </div>
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_resumen_contribucion">Describe la forma en que se desarrolló su principal contribución. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_resumen_contribucion">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_resumen_contribucion" min="0" max="4" step="1" value="0" data-category="resumen">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_resumen_palabras">Cumple con el límite de 250 palabras. <span class="text-muted fw-normal">(2 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_resumen_palabras">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_resumen_palabras" min="0" max="2" step="1" value="0" data-category="resumen">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="palabras_clave">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Palabras clave</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="palabras_clave">0</span> / 2 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_palabras_numero">Cumple con el número de cinco palabras permitidas. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_palabras_numero">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_palabras_numero" min="0" max="1" step="1" value="0" data-category="palabras_clave">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_palabras_tema">Las palabras identifican rápidamente el tema central del trabajo. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_palabras_tema">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_palabras_tema" min="0" max="1" step="1" value="0" data-category="palabras_clave">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="objetivo">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Objetivo general</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="objetivo">0</span> / 10 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_objetivo_explicito">Es explícito y marca el rumbo del trabajo. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_objetivo_explicito">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_objetivo_explicito" min="0" max="4" step="1" value="0" data-category="objetivo">
+                                </div>
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_objetivo_congruente">Responde al propósito central del proyecto y es congruente con el título del trabajo. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_objetivo_congruente">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_objetivo_congruente" min="0" max="4" step="1" value="0" data-category="objetivo">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_objetivo_infinitivo">Está redactado con un verbo en infinitivo. <span class="text-muted fw-normal">(2 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_objetivo_infinitivo">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_objetivo_infinitivo" min="0" max="2" step="1" value="0" data-category="objetivo">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="introduccion">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Introducción</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="introduccion">0</span> / 10 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_intro_contexto">Presenta el tema de estudio de lo general a lo particular, con conceptos clave. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_intro_contexto">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_intro_contexto" min="0" max="4" step="1" value="0" data-category="introduccion">
+                                </div>
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_intro_justificacion">Incluye la justificación de su investigación. <span class="text-muted fw-normal">(4 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_intro_justificacion">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_intro_justificacion" min="0" max="4" step="1" value="0" data-category="introduccion">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_intro_citas">Resume las investigaciones más importantes y recientes, citando las bibliografías con corchetes numerados. <span class="text-muted fw-normal">(2 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_intro_citas">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_intro_citas" min="0" max="2" step="1" value="0" data-category="introduccion">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="metodologia">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Metodología</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="metodologia">0</span> / 20 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_metodologia">Describe en forma de prosa las actividades, el material, equipo, las condiciones técnicas, el diseño experimental o el modelo computacional que permiten replicar y validar los resultados del estudio. <span class="text-muted fw-normal">(20 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_metodologia">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_metodologia" min="0" max="20" step="1" value="0" data-category="metodologia">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="resultados">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Resultados</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="resultados">0</span> / 25 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_resultados_hallazgos">Presenta de manera clara y lógica los hallazgos principales que responden directamente al objetivo. <span class="text-muted fw-normal">(20 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_resultados_hallazgos">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_resultados_hallazgos" min="0" max="20" step="1" value="0" data-category="resultados">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_resultados_metodologia">Refleja la metodología empleada. <span class="text-muted fw-normal">(5 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_resultados_metodologia">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_resultados_metodologia" min="0" max="5" step="1" value="0" data-category="resultados">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="conclusiones">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Conclusiones</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="conclusiones">0</span> / 15 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_conclusiones_aportaciones">Describe brevemente las principales aportaciones o hallazgos. <span class="text-muted fw-normal">(10 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_conclusiones_aportaciones">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_conclusiones_aportaciones" min="0" max="10" step="1" value="0" data-category="conclusiones">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_conclusiones_relevancia">Presenta la relevancia científica, tecnológica, social y/o educativa, acorde al objetivo planteado. <span class="text-muted fw-normal">(5 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_conclusiones_relevancia">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_conclusiones_relevancia" min="0" max="5" step="1" value="0" data-category="conclusiones">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-category card border-0 shadow-sm mb-3" data-category="referencia">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-bold">Referencia</span>
+                                <span class="badge bg-primary"><span class="rubric-subtotal" data-category="referencia">0</span> / 3 pts</span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="rubric-item mb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_referencia_formato">Cumplen con el formato solicitado. <span class="text-muted fw-normal">(2 pts)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_referencia_formato">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_referencia_formato" min="0" max="2" step="1" value="0" data-category="referencia">
+                                </div>
+                                <div class="rubric-item mb-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <label class="small fw-semibold mb-1" for="r_referencia_citadas">Se encuentran citadas en la introducción. <span class="text-muted fw-normal">(1 pt)</span></label>
+                                        <span class="badge bg-primary rubric-val" id="val_referencia_citadas">0</span>
+                                    </div>
+                                    <input type="range" class="form-range rubric-slider" id="r_referencia_citadas" min="0" max="1" step="1" value="0" data-category="referencia">
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -955,26 +1043,22 @@
         function updateTotalScore() {
             let total = 0;
             document.querySelectorAll('.rubric-slider').forEach(slider => {
-                total += parseInt(slider.value || 0);
+                total += parseInt(slider.value || 0, 10);
             });
-            document.getElementById('totalRubricScore').innerText = total;
-            return total;
-        }
 
-        function calculateRubricTotal() {
-            let total = 0;
-            document.querySelectorAll('.rubric-input').forEach(input => {
-                let val = parseFloat(input.value) || 0;
-                // Validar que no exceda el máximo permitido por el atributo max
-                const max = parseFloat(input.max);
-                if (val > max) {
-                    val = max;
-                    input.value = max;
-                }
-                total += val;
+            // Actualizar el subtotal de cada categoría
+            document.querySelectorAll('.rubric-category').forEach(category => {
+                let subtotal = 0;
+                category.querySelectorAll('.rubric-slider').forEach(slider => {
+                    subtotal += parseInt(slider.value || 0, 10);
+                });
+                const subtotalEl = category.querySelector('.rubric-subtotal');
+                if (subtotalEl) subtotalEl.innerText = subtotal;
             });
-            document.getElementById('totalRubricScore').innerText = Math.round(total);
-            return Math.round(total);
+
+            const totalEl = document.getElementById('totalRubricScore');
+            if (totalEl) totalEl.innerText = total;
+            return total;
         }
 
         // Convertir URLs de Google Drive a formato embeddable en iframe
@@ -1057,16 +1141,14 @@
             if (commentsEl) commentsEl.value = '';
             updateFeedbackCounter();
 
-            // 5. RESETEAR RADIO DE EXTENSIÓN
-            document.getElementById('cumpleSi').checked = false;
-            document.getElementById('cumpleNo').checked = false;
-            document.getElementById('cumpleWarning').classList.add('d-none');
-            document.getElementById('rubricContainer').style.display = '';
+            // 5. ACTUALIZAR SUBTOTALES Y TOTAL
+            updateTotalScore();
 
             // 6. MODO LECTURA (evaluación ya completada)
             const banner = document.getElementById('evalReadOnlyBanner');
             const btnBorrador = document.querySelector('#evalModal .btn-outline-primary');
             const btnSubmit = document.querySelector('#evalModal .btn-success');
+            const rubricContainer = document.getElementById('rubricContainer');
 
             if (isReadOnly && evalData) {
                 banner.classList.remove('d-none');
@@ -1074,16 +1156,11 @@
                 document.getElementById('evalComments').value = evalData.comentarios || '';
                 updateFeedbackCounter();
 
-                if (String(evalData.cumple_extension || '').toLowerCase() === 'no') {
-                    document.getElementById('cumpleNo').checked = true;
-                    document.getElementById('rubricContainer').style.display = 'none';
-                } else {
-                    document.getElementById('cumpleSi').checked = true;
-                }
-
                 document.querySelectorAll('#evalModal .rubric-slider').forEach(el => el.disabled = true);
-                document.querySelectorAll('#evalModal input[type="radio"]').forEach(el => el.disabled = true);
                 document.getElementById('evalComments').readOnly = true;
+
+                // El desglose por rubro no se guardó en evaluaciones anteriores.
+                if (rubricContainer) rubricContainer.style.display = 'none';
 
                 if (btnBorrador) btnBorrador.style.display = 'none';
                 if (btnSubmit) btnSubmit.style.display = 'none';
@@ -1091,8 +1168,9 @@
                 banner.classList.add('d-none');
 
                 document.querySelectorAll('#evalModal .rubric-slider').forEach(el => el.disabled = false);
-                document.querySelectorAll('#evalModal input[type="radio"]').forEach(el => el.disabled = false);
                 document.getElementById('evalComments').readOnly = false;
+
+                if (rubricContainer) rubricContainer.style.display = '';
 
                 if (btnBorrador) btnBorrador.style.display = '';
                 if (btnSubmit) btnSubmit.style.display = '';
@@ -1151,75 +1229,12 @@
             } catch (e) { /* ignore corrupt drafts */ }
         }
 
-        function toggleCumpleExtension() {
-            const isNo = document.getElementById('cumpleNo').checked;
-            const warning = document.getElementById('cumpleWarning');
-            const rubric = document.getElementById('rubricContainer');
-            if (isNo) {
-                warning.classList.remove('d-none');
-                rubric.style.display = 'none';
-            } else {
-                warning.classList.add('d-none');
-                rubric.style.display = '';
-            }
-        }
-
         // Enviar la evaluación
         async function submitEval() {
             if (phase1Maintenance) {
                 showToast('La evaluación de resúmenes está en mantenimiento. Intenta más tarde.', 'warning');
                 return;
             }
-            const cumpleSi = document.getElementById('cumpleSi').checked;
-            const cumpleNo = document.getElementById('cumpleNo').checked;
-
-            if (!cumpleSi && !cumpleNo) {
-                showToast('Debes indicar si el trabajo cumple con la extensión.', 'warning');
-                return;
-            }
-
-            if (cumpleNo) {
-                if (!confirm('¿Confirmas que el trabajo NO cumple con la extensión? Será rechazado directamente.')) return;
-
-                const btn = document.querySelector('#evalModal .btn-success');
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Guardando...';
-
-                const data = {
-                    action: 'submitEvaluation',
-                    work_id: currentWorkId,
-                    evaluator_id: session.user.id,
-                    assignment_id: currentAssignmentId,
-                    total_score: 0,
-                    score_pertinencia: 0,
-                    modalidad_sugerida: "",
-                    comentarios: document.getElementById('evalComments').value.trim() || 'Rechazado por no cumplir con la extensión.',
-                    cumple_extension: false
-                };
-
-                try {
-                    const res = await window.apiClient.post(data);
-                    if (res.success) {
-                        bootstrap.Modal.getInstance(document.getElementById('evalModal')).hide();
-                        showToast('Trabajo rechazado por extensión.', 'success');
-                        loadPhase1();
-                    } else {
-                        showToast('Error: ' + res.error, 'error');
-                    }
-                } catch (e) {
-                    showToast('Error de conexión.', 'error');
-                } finally {
-                    btn.disabled = false;
-                    btn.innerHTML = 'Guardar Evaluación';
-                }
-                return;
-            }
-
-            // Calculamos el total de la PARTE 2 (Pertinencia)
-            const p2_ids = ['r_factibilidad', 'r_innovacion', 'r_integracion', 'r_programa', 'r_etica'];
-            let scorePertinencia = 0;
-            p2_ids.forEach(id => scorePertinencia += parseInt(document.getElementById(id).value || 0));
-
             const finalScore = updateTotalScore();
             const comments = document.getElementById('evalComments').value.trim();
 
@@ -1229,7 +1244,7 @@
                 return;
             }
 
-            if (!confirm(`¿Confirmas la evaluación?\nPuntaje Total: ${finalScore}/100\nPertinencia: ${scorePertinencia}/10`)) return;
+            if (!confirm(`¿Confirmas la evaluación?\nPuntaje Total: ${finalScore}/100`)) return;
 
             const btn = document.querySelector('#evalModal .btn-success');
             btn.disabled = true;
@@ -1241,10 +1256,8 @@
                 evaluator_id: session.user.id,
                 assignment_id: currentAssignmentId,
                 total_score: finalScore,
-                score_pertinencia: scorePertinencia,
                 modalidad_sugerida: "",
-                comentarios: comments,
-                cumple_extension: true
+                comentarios: comments
             };
 
             try {
@@ -1356,7 +1369,7 @@
                 if (display) display.innerText = '0';
             });
             document.getElementById('liveTotal').innerText = '0';
-            document.querySelectorAll('.rubric-item').forEach(el => {
+            document.querySelectorAll('#liveForm .rubric-item').forEach(el => {
                 const mod = el.dataset.modality;
                 if (mod === 'ambos') {
                     el.style.display = 'block';

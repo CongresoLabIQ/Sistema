@@ -296,11 +296,11 @@ Envía a cada evaluador un correo con los trabajos de Fase 1 que tiene asignados
   "evaluator_id": "uuid",
   "assignment_id": "uuid",
   "total_score": 85,
-  "score_pertinencia": 8,
-  "cumple_extension": true,
   "comentarios": "Buen trabajo, pero mejorar metodología..."
 }
 ```
+
+`total_score` es la suma de los 23 rubros de la rúbrica (0-100). Los campos `score_pertinencia` y `cumple_extension` son legacy y ya no se envían; el backend los ignora si no están presentes.
 
 Si `evaluation_maintenance = 1` en la hoja `config`, la llamada se rechaza con `{ success: false, error: "La evaluación de resúmenes está temporalmente en mantenimiento..." }`.
 

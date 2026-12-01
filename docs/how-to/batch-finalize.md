@@ -8,7 +8,7 @@
 ## Requisitos previos
 
 - Al menos **2 de 3 evaluadores** deben haber completado su evaluación por trabajo
-- Los evaluadores deben haber marcado el campo `cumple_extension`
+- Cada evaluación debe incluir su `total_score` (0-100)
 
 ---
 
@@ -26,15 +26,12 @@
 ### 1. Cálculo de puntuaciones
 ```
 avgScore = (eval1.total_score + eval2.total_score + eval3.total_score) / n
-avgPertinencia = (eval1.pertinencia + eval2.pertinencia + eval3.pertinencia) / n
 ```
 
 ### 2. Reglas de rechazo
 | Condición | Resultado |
 |---|---|
-| Algún evaluador marcó `cumple_extension = no` | **Rechazado** automáticamente |
 | Promedio general < 60 pts | **Rechazado** |
-| Pertinencia promedio < 6 | **Rechazado** |
 
 ### 3. Clasificación
 Por cada semestre:

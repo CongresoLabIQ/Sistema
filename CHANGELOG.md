@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.8.0] — 2026-12-01
+
+### Added
+- **Nueva rúbrica de Fase 1 (32° Congreso Estudiantil de Ingeniería Química):** 11 categorías y 23 rubros que suman 100 puntos, con subtotales automáticos por categoría. Se añaden Título (2), Semestre (1) y Autores (2); Metodología sube a 20 y Resultados a 25.
+
+### Changed
+- Se eliminan el bloque de **"¿Cumple con la extensión?"** (rechazo automático) y los criterios de **Pertinencia**. El límite de 250 palabras queda como rubro de 2 pts dentro de Resumen.
+- `submitEvaluation` ya no envía `score_pertinencia` ni `cumple_extension`; el backend los ignora si no llegan.
+- La dictaminación masiva clasifica únicamente por `total_score` (< 60 pts → rechazo).
+- Tutorial del evaluador, documentación y README actualizados a la nueva rúbrica. Caché PWA renovada a `labiq-v11`.
+
 ## [1.7.0] — 2026-11-23
 
 ### Added
