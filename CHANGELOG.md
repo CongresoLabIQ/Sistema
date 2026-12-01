@@ -4,12 +4,13 @@
 
 ### Added
 - **Nueva rúbrica de Fase 1 (32° Congreso Estudiantil de Ingeniería Química):** 11 categorías y 23 rubros que suman 100 puntos, con subtotales automáticos por categoría. Se añaden Título (2), Semestre (1) y Autores (2); Metodología sube a 20 y Resultados a 25.
+- **Versión visible del backend:** el Dashboard del admin muestra un badge (`Backend v1.8.0`) alimentado por `BACKEND_VERSION` en `getConfig`. Si el backend no reporta versión, el badge avisa que hay que redesplegar `Code.gs`.
 
 ### Changed
 - Se eliminan el bloque de **"¿Cumple con la extensión?"** (rechazo automático) y los criterios de **Pertinencia**. El límite de 250 palabras queda como rubro de 2 pts dentro de Resumen.
 - `submitEvaluation` ya no envía `score_pertinencia` ni `cumple_extension`; el backend los ignora si no llegan.
 - La dictaminación masiva clasifica únicamente por `total_score` (< 60 pts → rechazo).
-- Tutorial del evaluador, documentación y README actualizados a la nueva rúbrica. Caché PWA renovada a `labiq-v11`.
+- Tutorial del evaluador, documentación y README actualizados a la nueva rúbrica. Caché PWA renovada a `labiq-v12`.
 
 ## [1.7.0] — 2026-11-23
 

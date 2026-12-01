@@ -93,6 +93,7 @@
                             <rect x="3" y="14" width="7" height="7" />
                         </svg>
                         <h3 class="mb-0">Dashboard</h3>
+                        <span class="badge bg-secondary align-self-center" id="backendVersionBadge" title="Versión del backend desplegado">Backend: consultando…</span>
                         <span class="text-muted small ms-auto" id="dashboardUpdated"></span>
                     </div>
 
@@ -777,6 +778,7 @@
                 loadUploadToggle();
                 loadEncuentroIQTgl();
                 loadEvaluationMaintenanceTgl();
+                loadBackendVersion();
                 loadSubmissionDeadline();
                 loadEvaluatorActivity();
             } catch (e) { showToast('Error al cargar: ' + e.message, 'error'); }
@@ -1784,6 +1786,32 @@
             document.getElementById('evaluationMaintenanceTgl').checked = enabled;
             const label = document.getElementById('evaluationMaintenanceToggleLabel');
             if (label) label.textContent = enabled ? 'Mantenimiento de evaluación: on' : 'Mantenimiento de evaluación: off';
+        }
+
+        // Muestra la versión del Code.gs desplegado. Si el backend no la reporta,
+        // significa que todavía corre una versión anterior y hay que redesplegar.
+        async function loadBackendVersion() {
+            const badge = document.getElementById('backendVersionBadge');
+            if (!badge) return;
+            badge.textContent = 'Backend: consultando…';
+            badge.className = 'badge bg-secondary align-self-center';
+            badge.title = 'Consultando la versión del backend…';
+            try {
+                const cfg = await window.apiClient.getConfig();
+                if (cfg && cfg.backend_version) {
+                    badge.textContent = `Backend v${cfg.backend_version}`;
+                    badge.title = `Versión del backend desplegado${cfg.backend_build_date ? ' (' + cfg.backend_build_date + ')' : ''}`;
+                    badge.className = 'badge bg-success align-self-center';
+                } else {
+                    badge.textContent = 'Backend: versión no reportada';
+                    badge.title = 'El backend desplegado no reporta versión. Redespliega Code.gs para actualizarlo.';
+                    badge.className = 'badge bg-warning text-dark align-self-center';
+                }
+            } catch (e) {
+                badge.textContent = 'Backend: sin conexión';
+                badge.title = 'No se pudo consultar la versión del backend.';
+                badge.className = 'badge bg-danger align-self-center';
+            }
         }
 
         let winnersInterval;

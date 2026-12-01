@@ -4,6 +4,12 @@ const CERTIFICATES_FOLDER_ID = '1slHOhYFi-lArwC8ocHgBqAWrrxgRlGf3';
 const FRONTEND_URL = 'https://congresolabiq.github.io/Sistema';
 const RESET_TOKEN_EXPIRY_HOURS = 1;
 
+// --- Versión del backend ---
+// Actualizar junto con CHANGELOG.md cada vez que se despliegue Code.gs.
+// El admin dashboard la muestra para confirmar qué versión está activa.
+const BACKEND_VERSION = '1.8.0';
+const BACKEND_BUILD_DATE = '2026-12-01';
+
 // --- Fase 2: presentaciones orales (hoja propia) ---
 const ORAL_PRESENTATIONS_SHEET = 'oral_presentations';
 const ORAL_PRESENTATIONS_HEADERS = [
@@ -246,6 +252,8 @@ function doGet(e) {
     }
     else if (action === 'getConfig') {
       result = { success: true, data: {
+        backend_version: BACKEND_VERSION,
+        backend_build_date: BACKEND_BUILD_DATE,
         submission_deadline: obtenerFechaLimiteSubida(),
         presentation_deadline: leerClaveConfig('presentation_deadline', ''),
         event_date: obtenerFechaEvento(),

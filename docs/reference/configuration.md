@@ -18,6 +18,8 @@
 
 | Constante | Valor por defecto | Descripción |
 |---|---|---|
+| `BACKEND_VERSION` | `1.8.0` | Versión del backend; se devuelve en `getConfig` y el admin dashboard la muestra junto al título **Dashboard**. Actualizarla con cada despliegue de `Code.gs` |
+| `BACKEND_BUILD_DATE` | `2026-12-01` | Fecha de la versión del backend (solo informativa) |
 | `FRONTEND_URL` | `https://congresolabiq.github.io/Sistema` | URL base del frontend (para enlaces en correos) |
 | `RESET_TOKEN_EXPIRY_HOURS` | `1` | Horas de validez del token de recuperación |
 | `ORAL_PRESENTATIONS_SHEET` | `oral_presentations` | Hoja de presentaciones de Fase 2 |
@@ -84,14 +86,14 @@ const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/{DEPLOYMENT_ID}/ex
 
 | Constante | Valor | Descripción |
 |---|---|---|
-| `CACHE_NAME` | `labiq-v11` | Nombre del caché (cambiar para forzar actualización) |
+| `CACHE_NAME` | `labiq-v12` | Nombre del caché (cambiar para forzar actualización) |
 | `ASSETS` | Array de rutas | Archivos precacheados al instalar el SW |
 
 ### Versiones
 
 Para forzar la actualización del Service Worker en todos los clientes:
 
-1. Incrementa el número de versión en `CACHE_NAME` (ej: `labiq-v10`)
+1. Incrementa el número de versión en `CACHE_NAME` (ej: `labiq-v12`)
 2. Los cambios en `ASSETS` se actualizarán automáticamente
 
 ---
