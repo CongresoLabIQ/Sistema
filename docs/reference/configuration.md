@@ -86,7 +86,7 @@ const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/{DEPLOYMENT_ID}/ex
 
 | Constante | Valor | Descripción |
 |---|---|---|
-| `CACHE_NAME` | `labiq-v12` | Nombre del caché (cambiar para forzar actualización) |
+| `CACHE_NAME` | `labiq-v13` | Nombre del caché (cambiar para forzar actualización) |
 | `ASSETS` | Array de rutas | Archivos precacheados al instalar el SW |
 
 ### Versiones

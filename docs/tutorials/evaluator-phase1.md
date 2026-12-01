@@ -70,6 +70,8 @@ La rúbrica tiene **11 categorías** y **23 rubros** que suman **100 puntos**. C
 
 Usa los **sliders interactivos** para asignar cada puntuación. El sistema calcula el subtotal de cada categoría y el total sobre 100.
 
+> ⚠️ **Rubros sin calificar:** si algún rubro queda en 0, al intentar enviar la evaluación el sistema lo **parpadea** y muestra un aviso con la lista de rubros pendientes. Puedes regresar a calificarlos o confirmar que realmente merecen 0 con **“Enviar de todos modos”**.
+
 ---
 
 ## Paso 4: Agregar comentarios
