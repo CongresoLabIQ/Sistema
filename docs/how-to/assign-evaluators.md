@@ -8,8 +8,9 @@
 ## Controlar quién recibe asignaciones automáticas
 
 1. Inicia sesión como **administrador**
-2. En el **Dashboard**, localiza la tarjeta **"Asignación de evaluadores"**
-3. Cada profesor muestra su carga de Fase 1 y Fase 2
+2. Abre la pestaña **Evaluadores** en la barra inferior (también puedes usar
+   **"Gestionar evaluadores"** desde el Dashboard)
+3. La tabla única muestra nombre, actividad, grupo, trabajos de Fase 1 y Fase 2
 4. Usa el interruptor **"Recibe asignaciones"** para activar o desactivar a alguien
 
 Los evaluadores desactivados no se usan en las asignaciones automáticas, pero el
@@ -19,7 +20,8 @@ administrador todavía puede asignarles un trabajo manualmente.
 
 ## Completar trabajos que no tienen 3 evaluadores
 
-Usa **"Completar Fase 1"** o **"Completar Fase 2"** en la misma tarjeta. El sistema
+Usa **"Completar Fase 1"** o **"Completar Fase 2"** en la sección **Reparto de trabajos**
+de la pestaña **Evaluadores**. El sistema
 solo agrega evaluadores a los trabajos que tienen menos de 3 y respeta conflictos de
 grupo y asesoría. Es la forma recomendada cuando un profesor se registró después de
 la asignación inicial.

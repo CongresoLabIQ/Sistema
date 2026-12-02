@@ -128,65 +128,12 @@
                             </div>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
-                            <button class="btn btn-warning btn-sm fw-bold" onclick="assignAllPendingWorks()">
-                                Asignar Fase 1
-                            </button>
-                            <button class="btn btn-outline-success btn-sm fw-bold" onclick="notifyEvaluatorAssignments(this)">
-                                Notificar asignaciones Fase 1
+                            <button class="btn btn-outline-primary btn-sm fw-bold" onclick="showSection('evaluators')">
+                                Gestionar evaluadores
                             </button>
                             <button class="btn btn-success btn-sm fw-bold" onclick="finalizeAllReadyWorks()">
                                 Dictaminar (<span id="readyCountBadge">0</span>)
                             </button>
-                        </div>
-                    </div>
-
-                    <!-- Control de asignaciones: quién recibe evaluaciones -->
-                    <div class="card border-0 shadow-sm mb-3" id="assignmentControlCard">
-                        <div class="card-body">
-                            <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
-                                <div>
-                                    <h5 class="fw-bold mb-1">Asignación de evaluadores</h5>
-                                    <p class="text-muted small mb-0">
-                                        Elige quién recibe trabajos automáticamente y completa los trabajos que aún no tienen
-                                        3 evaluadores. Útil cuando un profesor se registra después de la asignación inicial.
-                                    </p>
-                                </div>
-                                <div class="ms-auto d-flex flex-wrap gap-2">
-                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase1', this)">
-                                        Completar Fase 1
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase1', this)">
-                                        Redistribuir Fase 1
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase2', this)">
-                                        Completar Fase 2
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase2', this)">
-                                        Redistribuir Fase 2
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table data-table table-hover align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Evaluador</th>
-                                            <th>Facultad / Grupos</th>
-                                            <th class="text-center" style="width:150px;">Fase 1</th>
-                                            <th class="text-center" style="width:150px;">Fase 2</th>
-                                            <th class="text-center" style="width:170px;">Recibe asignaciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="assignmentEvaluatorBody">
-                                        <tr><td colspan="5" class="text-center text-muted py-4">Cargando...</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="alert alert-light border small mt-3 mb-0">
-                                <strong>Completar</strong> solo agrega evaluadores donde faltan (no modifica lo ya asignado).
-                                <strong>Redistribuir</strong> reasigna únicamente las evaluaciones pendientes y conserva las
-                                ya completadas.
-                            </div>
                         </div>
                     </div>
 
@@ -247,30 +194,116 @@
                         </div>
                     </div>
 
-                    <!-- Actividad de Evaluadores -->
-                    <div class="mt-4">
+                    <!-- Trabajos listos para dictaminar -->
+                    <div class="mt-4" id="readyWorksContainer">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#198754" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                                <polyline points="9 11 12 14 22 4" />
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                             </svg>
-                            <h5 class="mb-0">Actividad de Evaluadores</h5>
-                            <span class="small text-muted">Inactividad &gt; 5 min</span>
-                            <button class="btn btn-sm btn-outline-primary ms-auto" onclick="loadEvaluatorActivity()">Actualizar</button>
+                            <h5 class="text-success mb-0">Listos para Dictaminar</h5>
+                            <span class="badge bg-success" id="readyCountBadgeLg">0</span>
                         </div>
-                        <div class="card border-0 shadow-sm">
+                        <div id="readyWorksList"></div>
+                    </div>
+                </div>
+
+                <!-- Sección Evaluadores -->
+                <div id="evaluatorsSection" class="d-none">
+                    <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+                        <div>
+                            <div class="evaluator-eyebrow">Mesa de jueces</div>
+                            <h2 class="mb-0 text-primary-theme">Evaluadores</h2>
+                            <p class="text-muted small mb-0">Carga, actividad y disponibilidad de los profesores que evalúan el congreso.</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small" id="evaluatorBoardUpdated"></span>
+                            <button class="btn btn-sm btn-outline-primary" onclick="loadEvaluatorActivity()">Actualizar</button>
+                        </div>
+                    </div>
+
+                    <div class="evaluator-summary" aria-label="Resumen de evaluadores">
+                        <div class="evaluator-summary__item" data-tone="neutral">
+                            <span class="evaluator-summary__value" id="evalSummaryTotal">0</span>
+                            <span class="evaluator-summary__label">Registrados</span>
+                        </div>
+                        <div class="evaluator-summary__item" data-tone="active">
+                            <span class="evaluator-summary__value" id="evalSummaryActive">0</span>
+                            <span class="evaluator-summary__label">Activos ahora</span>
+                        </div>
+                        <div class="evaluator-summary__item" data-tone="absent">
+                            <span class="evaluator-summary__value" id="evalSummaryAbsent">0</span>
+                            <span class="evaluator-summary__label">Ausentes</span>
+                        </div>
+                        <div class="evaluator-summary__item" data-tone="idle">
+                            <span class="evaluator-summary__value" id="evalSummaryIdle">0</span>
+                            <span class="evaluator-summary__label">Sin carga</span>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap align-items-start gap-3">
+                                <div class="me-auto">
+                                    <h5 class="fw-bold mb-1">Reparto de trabajos</h5>
+                                    <p class="text-muted small mb-0">
+                                        Elige quién recibe trabajos automáticamente y completa los que aún no tienen 3 evaluadores.
+                                        Útil cuando un profesor se registra después de la asignación inicial.
+                                    </p>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase1', this)">
+                                        Completar Fase 1
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase1', this)">
+                                        Redistribuir Fase 1
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase2', this)">
+                                        Completar Fase 2
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase2', this)">
+                                        Redistribuir Fase 2
+                                    </button>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="evaluator-eyebrow me-1">Comunicación</span>
+                                <button class="btn btn-sm btn-outline-success fw-bold" onclick="notifyEvaluatorAssignments(this)">
+                                    Notificar asignaciones Fase 1
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning fw-bold" onclick="openEmergencyModal()">
+                                    Juez de emergencia
+                                </button>
+                                <button class="btn btn-sm btn-dark fw-bold" onclick="enviarAgendas()">
+                                    Enviar agendas a jueces
+                                </button>
+                            </div>
+                            <div class="alert alert-light border small mt-3 mb-0">
+                                <strong>Completar</strong> solo agrega evaluadores donde faltan (no modifica lo ya asignado).
+                                <strong>Redistribuir</strong> reasigna únicamente las evaluaciones pendientes y conserva las ya completadas.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border-0 shadow-sm evaluator-board">
+                        <div class="card-body p-0">
                             <div class="table-responsive">
-                                <table class="table data-table table-hover align-middle mb-0">
+                                <table class="table data-table evaluator-table align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th>Evaluador</th>
-                                            <th style="width:130px;">Estado</th>
-                                            <th style="width:150px;">Última actividad</th>
-                                            <th class="text-center" style="width:150px;">Evaluados / Asignados</th>
+                                            <th style="min-width:230px;">Nombre</th>
+                                            <th style="width:150px;">Actividad</th>
+                                            <th style="min-width:120px;">Grupo</th>
+                                            <th class="text-center" style="width:135px;">Trabajos Fase 1</th>
+                                            <th class="text-center" style="width:135px;">Trabajos Fase 2</th>
+                                            <th class="text-center" style="width:160px;">Recibe asignaciones</th>
+                                            <th class="text-end" style="width:230px;">Marcar ausente o sustituir</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="evaluatorActivityBody">
-                                        <tr><td colspan="4" class="text-center text-muted py-4">Cargando...</td></tr>
+                                    <tbody id="evaluatorBoardBody">
+                                        <tr><td colspan="7" class="text-center text-muted py-4">Cargando evaluadores…</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -293,54 +326,6 @@
                         <div class="card border-0 shadow-sm" id="helpRequestsList">
                             <div class="card-body text-center text-muted py-4">Sin solicitudes pendientes.</div>
                         </div>
-                    </div>
-
-                    <!-- Estado en vivo de evaluadores (Fase 2) -->
-                    <div class="mt-4" id="liveEvaluatorsCard">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                <circle cx="9" cy="7" r="4" />
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                            </svg>
-                            <h5 class="mb-0">Evaluadores en vivo (Fase 2)</h5>
-                            <span class="small text-muted">Se actualiza cada 20s</span>
-                            <button class="btn btn-sm btn-outline-primary ms-auto" onclick="pollLiveDashboard()">Actualizar</button>
-                        </div>
-                        <div class="card border-0 shadow-sm">
-                            <div class="table-responsive">
-                                <table class="table data-table table-hover align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Evaluador</th>
-                                            <th>Facultad</th>
-                                            <th style="width:130px;">Estado</th>
-                                            <th style="width:150px;">Última actividad</th>
-                                            <th class="text-center" style="width:160px;">Evaluados / Asignados</th>
-                                            <th style="width:240px;">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="liveEvaluatorBody">
-                                        <tr><td colspan="6" class="text-center text-muted py-4">Cargando...</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Trabajos listos para dictaminar -->
-                    <div class="mt-4" id="readyWorksContainer">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#198754" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="9 11 12 14 22 4" />
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                            </svg>
-                            <h5 class="text-success mb-0">Listos para Dictaminar</h5>
-                            <span class="badge bg-success" id="readyCountBadgeLg">0</span>
-                        </div>
-                        <div id="readyWorksList"></div>
                     </div>
                 </div>
 
@@ -396,89 +381,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <h3 class="mb-3 d-flex align-items-center gap-2 text-primary-theme">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </svg>
-                        Fase 2: Evaluación Presencial
-                    </h3>
-
-                    <div class="card mb-3 border-0 shadow-sm">
-                        <div class="card-body p-4">
-                            <div class="row align-items-center">
-                                <div class="col-md-7 mb-3 mb-md-0">
-                                    <h5 class="fw-bold">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                            stroke-linejoin="round" class="me-1">
-                                            <circle cx="12" cy="12" r="10" />
-                                            <line x1="12" y1="8" x2="12" y2="16" />
-                                            <line x1="8" y1="12" x2="16" y2="12" />
-                                        </svg>
-                                        Asignar Evaluadores Fase 2
-                                    </h5>
-                                    <p class="mb-0 text-muted">Asigna 3 evaluadores aleatorios a todos los trabajos aceptados.</p>
-                                </div>
-                                <div class="col-md-5 text-md-end">
-                                    <button class="btn btn-primary btn-lg w-100 w-md-auto" onclick="assignLiveJudges()">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                            stroke-linejoin="round" class="me-2">
-                                            <circle cx="12" cy="12" r="10" />
-                                            <line x1="12" y1="8" x2="12" y2="16" />
-                                            <line x1="8" y1="12" x2="16" y2="12" />
-                                        </svg>
-                                        Asignar evaluadores Fase 2
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card mb-3 border-warning bg-light border-2">
-                        <div class="card-body p-4">
-                            <div class="row align-items-center">
-                                <div class="col-md-7 mb-3 mb-md-0">
-                                    <h5 class="text-warning fw-bold">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                            stroke-linejoin="round" class="me-1">
-                                            <path
-                                                d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                                            <line x1="12" y1="9" x2="12" y2="13" />
-                                            <line x1="12" y1="17" x2="12.01" y2="17" />
-                                        </svg>
-                                        Caso de Emergencia
-                                    </h5>
-                                    <p class="mb-0 small">Si un juez no asistió, asigna a un profesor disponible a un
-                                        trabajo específico.</p>
-                                </div>
-                                <div class="col-md-5 text-md-end">
-                                    <button class="btn btn-warning fw-bold" onclick="openEmergencyModal()">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                            stroke-linejoin="round" class="me-1">
-                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                        </svg>
-                                        Asignar Juez de Emergencia
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button class="btn btn-dark w-100 mb-3 py-3" onclick="enviarAgendas()">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                            <polyline points="22,6 12,13 2,6" />
-                        </svg>
-                        Enviar Agendas por Correo a todos los Jueces
-                    </button>
 
                     <h3 class="mb-3 mt-2 d-flex align-items-center gap-2 text-primary-theme">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -754,6 +656,16 @@
                 <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
             </svg>
             Dashboard
+        </button>
+        <button class="admin-nav-item" onclick="showSection('evaluators')" data-section="evaluators">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            Evaluadores
+            <span class="nav-badge" id="navHelpBadge" hidden>0</span>
         </button>
         <button class="admin-nav-item" onclick="showSection('schedule')" data-section="schedule">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1333,30 +1245,6 @@
             } catch (e) { progressModal.hide(); showToast('Error: ' + e.message, 'error'); }
         }
 
-        // ✅ CORREGIDO: Una sola llamada al backend en vez de loop de llamadas HTTP
-        async function assignAllPendingWorks() {
-            const incompletos = allWorks.filter(w =>
-                (w.status === 'pending' || w.status === 'under_review') &&
-                allAssignmentsCache.filter(a => a.work_id === w.id).length < 3);
-            if (!incompletos.length) return showToast('Todos los trabajos ya tienen 3 evaluadores asignados.', 'warning');
-            if (!confirm(`Se completarán ${incompletos.length} trabajo(s) que tienen menos de 3 evaluadores.\n\nSolo se usarán los evaluadores activos para asignaciones automáticas.`)) return;
-
-            progressModal.show();
-            document.getElementById('progressMessage').innerText = 'Asignando evaluadores... por favor espera.';
-            try {
-                const res = await window.apiClient.assignAllPending();
-                progressModal.hide();
-                if (res.success) {
-                    let msg = `Se agregaron ${res.assignments || 0} asignación(es) en ${res.count || 0} trabajo(s).`;
-                    if (res.skipped) msg += ` ${res.skipped} trabajo(s) quedaron sin cupo por conflictos.`;
-                    showToast(msg, 'success');
-                    loadAdminDashboard();
-                } else {
-                    showToast('Error: ' + res.error, 'error');
-                }
-            } catch (e) { progressModal.hide(); showToast('Error de red: ' + e.message, 'error'); }
-        }
-
         async function notifyEvaluatorAssignments(btn) {
             if (!confirm('¿Enviar a cada evaluador un correo con los trabajos de Fase 1 que tiene asignados?')) return;
             const original = btn.innerHTML;
@@ -1390,25 +1278,6 @@
                 progressModal.hide();
                 if (res.success) {
                     showToast(res.message, 'success');
-                    loadAdminDashboard();
-                } else {
-                    showToast('Error: ' + res.error, 'error');
-                }
-            } catch (e) { progressModal.hide(); showToast('Error: ' + e.message, 'error'); }
-        }
-
-        // --- FASE 2 ---
-        async function assignLiveJudges() {
-            if (!confirm('¿Completar los trabajos aceptados que tengan menos de 3 evaluadores para la evaluación presencial?')) return;
-            progressModal.show();
-            document.getElementById('progressMessage').innerText = 'Asignando evaluadores presenciales...';
-            try {
-                const res = await window.apiClient.assignLiveWorks();
-                progressModal.hide();
-                if (res.success) {
-                    let msg = `Se agregaron ${res.assignments || 0} asignación(es) en ${res.count || 0} trabajo(s).`;
-                    if (res.skipped) msg += ` ${res.skipped} trabajo(s) quedaron sin cupo por conflictos.`;
-                    showToast(msg, 'success');
                     loadAdminDashboard();
                 } else {
                     showToast('Error: ' + res.error, 'error');
@@ -1607,11 +1476,6 @@
             btn.disabled = false;
         }
 
-        function evaluatorActivityBadge(ev) {
-            if (ev.activeRecently) return '<span class="badge bg-success">Activo</span>';
-            return '<span class="badge bg-secondary">Sin actividad</span>';
-        }
-
         function lastActivityLabel(lastMs) {
             if (!lastMs) return 'Nunca';
             const diff = Date.now() - lastMs;
@@ -1619,82 +1483,147 @@
             return 'Hace ' + Math.max(1, Math.round(diff / 60000)) + ' min';
         }
 
-        function evaluatorProgressCell(ev) {
-            const done = Number(ev.totalDone) || 0;
-            // Compatibilidad: si el backend aún no envía "assigned", solo mostramos el total
-            if (ev.assigned == null) return `<span class="fw-semibold">${done}</span>`;
-            const total = Number(ev.assigned) || 0;
-            const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-            const barColor = pct >= 100 ? 'bg-success' : (pct > 0 ? 'bg-primary' : 'bg-secondary');
-            return `
-                <div class="fw-semibold">${done} / ${total}</div>
-                <div class="progress mt-1" style="height:5px;">
-                    <div class="progress-bar ${barColor}" role="progressbar" style="width:${pct}%" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"></div>
-                </div>`;
+        // --- Mesa de jueces: una sola tabla con actividad, carga y acciones ---
+        function evaluatorRowTone(ev) {
+            if (ev.status === 'absent') return 'absent';
+            if (ev.status === 'busy') return 'busy';
+            if (ev.status === 'finished') return 'finished';
+            if (ev.activeRecently) return 'active';
+            return 'idle';
+        }
+
+        function evaluatorStatusChip(ev) {
+            const tone = evaluatorRowTone(ev);
+            const labels = {
+                active: 'Activo',
+                busy: 'Evaluando',
+                absent: 'Ausente',
+                finished: 'Terminó',
+                idle: 'Sin actividad'
+            };
+            return `<span class="evaluator-status is-${tone}">${labels[tone]}</span>`;
+        }
+
+        function evaluatorInitials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            const letters = parts.slice(0, 2).map(p => p.charAt(0)).join('');
+            return (letters || '?').toUpperCase();
+        }
+
+        function evaluatorLoadCell(done, assigned) {
+            const total = Number(assigned) || 0;
+            const completadas = Number(done) || 0;
+            if (!total) return '<span class="evaluator-load-empty">Sin asignar</span>';
+            const pct = Math.min(100, Math.round((completadas / total) * 100));
+            const state = pct >= 100 ? 'is-complete' : 'is-progress';
+            return `<div class="evaluator-load ${state}" title="${completadas} de ${total} completadas">
+                <span class="evaluator-load__count"><strong>${completadas}</strong><span>/${total}</span></span>
+                <span class="evaluator-load__track"><span style="width:${pct}%"></span></span>
+            </div>`;
+        }
+
+        function evaluatorGroupChips(grupos) {
+            const lista = String(grupos || '').split(/[,;]+/).map(g => g.trim()).filter(Boolean);
+            if (!lista.length) return '<span class="text-muted">—</span>';
+            return lista.map(g => `<span class="evaluator-group">${escapeHtmlLive(g)}</span>`).join('');
+        }
+
+        function evaluatorBoardIsBusy() {
+            const body = document.getElementById('evaluatorBoardBody');
+            return !!(body && document.activeElement && body.contains(document.activeElement));
+        }
+
+        function evaluatorsTabVisible() {
+            const section = document.getElementById('evaluatorsSection');
+            return !!section && !section.classList.contains('d-none');
+        }
+
+        function updateEvaluatorSummary(evaluators) {
+            const total = evaluators.length;
+            const ausentes = evaluators.filter(ev => ev.status === 'absent').length;
+            const activos = evaluators.filter(ev => ev.status !== 'absent' && ev.activeRecently).length;
+            const sinCarga = evaluators.filter(ev =>
+                !Number(ev.phase1Assigned) && !Number(ev.phase2Assigned)).length;
+            const set = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            set('evalSummaryTotal', total);
+            set('evalSummaryActive', activos);
+            set('evalSummaryAbsent', ausentes);
+            set('evalSummaryIdle', sinCarga);
+        }
+
+        function renderEvaluatorBoard(evaluators) {
+            const body = document.getElementById('evaluatorBoardBody');
+            if (!body) return;
+            updateEvaluatorSummary(evaluators);
+
+            if (!evaluators.length) {
+                body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = evaluators.map(ev => {
+                const eligible = ev.eligible !== false;
+                const safeId = escapeHtmlLive(ev.id);
+                const nameAttr = escapeJsAttr(ev.name || 'Evaluador');
+                const nombre = escapeHtmlLive(ev.name || 'Evaluador');
+                const meta = [ev.email, ev.facultad].filter(Boolean).map(escapeHtmlLive).join(' · ');
+                const tone = evaluatorRowTone(ev);
+                const ausente = ev.status === 'absent';
+                const acciones = `
+                    <div class="evaluator-row-actions">
+                        ${ausente
+                            ? `<button type="button" class="btn btn-outline-success" onclick="reactivateEvaluator('${safeId}')">Reactivar</button>`
+                            : `<button type="button" class="btn btn-outline-danger" onclick="confirmAbsent('${safeId}','${nameAttr}')">Marcar ausente</button>`}
+                        <button type="button" class="btn btn-outline-primary" onclick="openReassignModal('${safeId}','${nameAttr}')">Sustituir</button>
+                    </div>`;
+
+                return `<tr class="evaluator-row" data-status="${tone}">
+                    <td>
+                        <div class="evaluator-person">
+                            <span class="evaluator-avatar" aria-hidden="true">${escapeHtmlLive(evaluatorInitials(ev.name))}</span>
+                            <span class="evaluator-person__text">
+                                <span class="evaluator-person__name">${nombre}</span>
+                                <span class="evaluator-person__meta">${meta || 'Sin datos de contacto'}</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        ${evaluatorStatusChip(ev)}
+                        <div class="evaluator-last">${lastActivityLabel(ev.lastActivityMs)}</div>
+                    </td>
+                    <td>${evaluatorGroupChips(ev.grupos_imparte)}</td>
+                    <td class="text-center">${evaluatorLoadCell(ev.phase1Done, ev.phase1Assigned)}</td>
+                    <td class="text-center">${evaluatorLoadCell(ev.phase2Done, ev.phase2Assigned)}</td>
+                    <td class="text-center">
+                        <div class="form-check form-switch evaluator-eligibility mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="elig-${safeId}"
+                                ${eligible ? 'checked' : ''} aria-label="Recibe asignaciones automáticas"
+                                onchange="toggleEvaluatorEligibility('${safeId}', this.checked, this)">
+                            <label class="form-check-label" for="elig-${safeId}" id="elig-label-${safeId}">${eligible ? 'Sí' : 'No'}</label>
+                        </div>
+                    </td>
+                    <td class="text-end">${acciones}</td>
+                </tr>`;
+            }).join('');
+
+            const updated = document.getElementById('evaluatorBoardUpdated');
+            if (updated) updated.textContent = 'Actualizado ' + new Date().toLocaleTimeString();
         }
 
         async function loadEvaluatorActivity() {
-            const body = document.getElementById('evaluatorActivityBody');
+            const body = document.getElementById('evaluatorBoardBody');
             if (!body) return;
             try {
                 const evaluators = await window.apiClient.getEvaluatorActivity();
                 evaluatorsCache = evaluators;
-                renderAssignmentControl(evaluators);
-                if (!evaluators.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
-                    return;
-                }
-                body.innerHTML = evaluators.map(ev => `
-                    <tr>
-                        <td>
-                            <div class="fw-semibold small">${ev.name || 'Evaluador'}</div>
-                            <div class="text-muted" style="font-size:0.75rem;">${ev.email || ''}</div>
-                        </td>
-                        <td>${evaluatorActivityBadge(ev)}</td>
-                        <td class="small">${lastActivityLabel(ev.lastActivityMs)}</td>
-                        <td class="small text-center">${evaluatorProgressCell(ev)}</td>
-                    </tr>
-                `).join('');
+                if (!evaluatorBoardIsBusy()) renderEvaluatorBoard(evaluators);
+                else updateEvaluatorSummary(evaluators);
             } catch (e) {
-                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Error al cargar la actividad.</td></tr>';
+                body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Error al cargar la actividad.</td></tr>';
             }
-        }
-
-        // Tabla de control: todos los evaluadores con su carga y un interruptor
-        // para decidir si participan en las asignaciones automáticas.
-        function renderAssignmentControl(evaluators) {
-            const body = document.getElementById('assignmentEvaluatorBody');
-            if (!body) return;
-            if (!evaluators.length) {
-                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
-                return;
-            }
-            body.innerHTML = evaluators.map(ev => {
-                const eligible = ev.eligible !== false;
-                const safeId = escapeHtmlLive(ev.id);
-                const totalAsignadas = (Number(ev.phase1Assigned) || 0) + (Number(ev.phase2Assigned) || 0);
-                const sinAsignaciones = totalAsignadas === 0;
-                return `<tr class="${sinAsignaciones ? 'table-warning' : ''}">
-                    <td>
-                        <div class="fw-semibold small">${escapeHtmlLive(ev.name || 'Evaluador')}</div>
-                        <div class="text-muted" style="font-size:0.75rem;">${escapeHtmlLive(ev.email || '')}</div>
-                        ${sinAsignaciones ? '<span class="badge bg-warning text-dark mt-1">Sin asignaciones</span>' : ''}
-                    </td>
-                    <td class="small">
-                        <div>${escapeHtmlLive(ev.facultad || '—')}</div>
-                        <div class="text-muted" style="font-size:0.75rem;">${ev.grupos_imparte ? 'Grupos: ' + escapeHtmlLive(ev.grupos_imparte) : 'Sin grupos'}</div>
-                    </td>
-                    <td class="small text-center">${evaluatorProgressCell({ totalDone: ev.phase1Done, assigned: ev.phase1Assigned })}</td>
-                    <td class="small text-center">${evaluatorProgressCell({ totalDone: ev.phase2Done, assigned: ev.phase2Assigned })}</td>
-                    <td class="text-center">
-                        <div class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0">
-                            <input class="form-check-input" type="checkbox" role="switch" id="elig-${safeId}"
-                                ${eligible ? 'checked' : ''} onchange="toggleEvaluatorEligibility('${safeId}', this.checked, this)">
-                            <label class="form-check-label small" for="elig-${safeId}" id="elig-label-${safeId}">${eligible ? 'Sí' : 'No'}</label>
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
         }
 
         async function toggleEvaluatorEligibility(id, eligible, el) {
@@ -1707,6 +1636,7 @@
                     showToast(eligible
                         ? 'El evaluador ya participa en las asignaciones automáticas.'
                         : 'El evaluador ya no recibirá asignaciones automáticas.', 'success');
+                    if (el && typeof el.blur === 'function') el.blur();
                     loadEvaluatorActivity();
                 } else {
                     el.checked = !eligible;
@@ -1790,7 +1720,10 @@
                 liveEvaluatorsCache = data.evaluators || [];
                 liveAssignmentsCache = data.liveAssignments || [];
                 renderHelpRequests(data.helpRequests || []);
-                renderLiveEvaluators(liveEvaluatorsCache, liveAssignmentsCache);
+                // La tabla única se refresca con el estado en vivo si la pestaña está abierta.
+                if (evaluatorsTabVisible() && liveEvaluatorsCache.length && !evaluatorBoardIsBusy()) {
+                    renderEvaluatorBoard(liveEvaluatorsCache);
+                }
             } catch (e) { /* polling silencioso: no interrumpir al administrador */ }
         }
 
@@ -1810,8 +1743,13 @@
         function renderHelpRequests(requests) {
             const list = document.getElementById('helpRequestsList');
             const badge = document.getElementById('helpCountBadge');
+            const navBadge = document.getElementById('navHelpBadge');
             if (!list) return;
             if (badge) badge.textContent = requests.length;
+            if (navBadge) {
+                navBadge.textContent = requests.length;
+                navBadge.hidden = !requests.length;
+            }
 
             if (!requests.length) {
                 list.innerHTML = '<div class="card-body text-center text-muted py-4">Sin solicitudes pendientes.</div>';
@@ -1845,45 +1783,6 @@
                     showToast('Error: ' + (res.error || 'No se pudo actualizar'), 'error');
                 }
             } catch (e) { showToast('Error: ' + e.message, 'error'); }
-        }
-
-        function liveEvaluatorBadge(ev) {
-            if (ev.status === 'absent') return '<span class="badge bg-danger">Ausente</span>';
-            if (ev.status === 'finished') return '<span class="badge bg-info text-white">Terminó</span>';
-            if (ev.status === 'busy') return '<span class="badge bg-warning text-dark">Evaluando</span>';
-            if (ev.activeRecently) return '<span class="badge bg-success">Activo</span>';
-            return '<span class="badge bg-secondary">Sin actividad</span>';
-        }
-
-        function renderLiveEvaluators(evaluators, assignments) {
-            const body = document.getElementById('liveEvaluatorBody');
-            if (!body) return;
-            if (!evaluators.length) {
-                body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
-                return;
-            }
-            body.innerHTML = evaluators.map(ev => {
-                const nameAttr = escapeJsAttr(ev.name || 'Evaluador');
-                const actions = `
-                    <div class="d-flex gap-1 flex-wrap">
-                        ${ev.status === 'absent'
-                            ? `<button class="btn btn-sm btn-outline-secondary" onclick="reactivateEvaluator('${ev.id}')">Reactivar</button>`
-                            : `<button class="btn btn-sm btn-outline-danger" onclick="confirmAbsent('${ev.id}','${nameAttr}')">Marcar ausente</button>`}
-                        <button class="btn btn-sm btn-outline-primary" onclick="openReassignModal('${ev.id}','${nameAttr}')">Sustituir</button>
-                    </div>`;
-                return `
-                    <tr>
-                        <td>
-                            <div class="fw-semibold small">${escapeHtmlLive(ev.name || 'Evaluador')}</div>
-                            <div class="text-muted" style="font-size:0.75rem;">${escapeHtmlLive(ev.email || '')}</div>
-                        </td>
-                        <td class="small">${escapeHtmlLive(ev.facultad || '—')}</td>
-                        <td>${liveEvaluatorBadge(ev)}</td>
-                        <td class="small">${lastActivityLabel(ev.lastActivityMs)}</td>
-                        <td class="small text-center">${evaluatorProgressCell(ev)}</td>
-                        <td>${actions}</td>
-                    </tr>`;
-            }).join('');
         }
 
         function confirmAbsent(id, name) {
@@ -2050,7 +1949,7 @@
 
         function showSection(id) {
             if (winnersInterval) { clearInterval(winnersInterval); winnersInterval = null; }
-            ['dashboard', 'schedule', 'event'].forEach(s => {
+            ['dashboard', 'evaluators', 'schedule', 'event'].forEach(s => {
                 const el = document.getElementById(s + 'Section');
                 if (el) el.classList.add('d-none');
             });
@@ -2069,6 +1968,10 @@
                     winnersInterval = setInterval(loadWinners, 15000);
                 }
                 if (id === 'schedule') renderGeneralSchedule();
+                if (id === 'evaluators') {
+                    loadEvaluatorActivity();
+                    pollLiveDashboard();
+                }
             }
         }
     </script>

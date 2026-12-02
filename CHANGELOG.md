@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.2] — 2026-12-02
+
+### Changed
+- **Nueva pestaña "Evaluadores":** todo lo relacionado con jueces sale del Dashboard y se concentra en una sección propia accesible desde la barra inferior. Incluye un resumen de registrados, activos, ausentes y sin carga.
+- **Tabla única de evaluadores:** nombre, actividad, grupo, trabajos de Fase 1, trabajos de Fase 2, interruptor de asignaciones automáticas y acciones para marcar ausente, reactivar o sustituir. Sustituye las tres tablas separadas (asignación, actividad y evaluadores en vivo).
+- **Reparto de trabajos:** los botones Completar/Redistribuir de Fase 1 y Fase 2, las notificaciones a jueces, el juez de emergencia y el envío de agendas viven ahora en la pestaña de Evaluadores.
+- El Dashboard conserva el botón **Gestionar evaluadores**, que abre la nueva pestaña, y un indicador de solicitudes de ayuda pendientes en la navegación inferior.
+- Caché PWA renovada a `labiq-v17`.
+
 ## [1.9.1] — 2026-12-02
 
 ### Fixed

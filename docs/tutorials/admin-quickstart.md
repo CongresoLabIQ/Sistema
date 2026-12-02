@@ -12,13 +12,10 @@ El panel de administración (`admin-dashboard.html`) tiene las siguientes seccio
 
 | Sección | Propósito |
 |---|---|
-| **📊 Dashboard** | Estadísticas generales y tabla de progreso de evaluaciones |
-| **📋 Trabajos pendientes** | Asignar evaluadores a trabajos sin revisión |
-| **📑 Asignaciones** | Ver detalle de todas las asignaciones |
-| **✅ Dictaminar** | Finalizar evaluaciones y generar resultados |
+| **📊 Dashboard** | Estadísticas generales, progreso de evaluaciones y trabajos listos para dictaminar |
+| **👥 Evaluadores** | Actividad, carga y elegibilidad de jueces; completar/redistribuir asignaciones y marcar ausencias o sustituciones |
 | **📅 Horarios** | Gestionar programación de presentaciones |
-| **🎤 Fase 2** | Asignar jurados para presentaciones en vivo |
-| **🏆 Ganadores** | Ver ganadores por ciclo y generar certificados |
+| **🎤 Fase 2** | Asignar jurados, operación en vivo y premiación |
 
 ---
 
@@ -49,22 +46,21 @@ Antes de comenzar, asegúrate de que la hoja `config` en Google Sheets tenga:
 
 ### Opción A: Asignación automática (recomendada)
 
-1. Ve a **Trabajos pendientes**
-2. Haz clic en **"Asignar todos automáticamente"**
+1. Ve a la pestaña **Evaluadores** → **Reparto de trabajos**
+2. Haz clic en **"Completar Fase 1"**
 3. El sistema:
-   - Toma todos los trabajos con estado `pending`
-   - Selecciona hasta **3 evaluadores** por trabajo
+   - Toma todos los trabajos con estado `pending` o `under_review`
+   - Completa hasta **3 evaluadores** por trabajo
    - Evita conflictos de grupo (profesor no evalúa a sus propios alumnos)
-   - Distribuye equitativamente la carga de trabajo
+   - Solo usa evaluadores con **Recibe asignaciones** activo
 
 ### Opción B: Asignación manual
 
-1. Ve a **Trabajos pendientes**
-2. Junto a cada trabajo, haz clic en **"Asignar"**
-3. Selecciona un evaluador de la lista desplegable
-4. Confirma la asignación
+1. En el **Dashboard**, junto a cada trabajo, haz clic en **"Ver evaluadores"**
+2. Elige un profesor en la lista y pulsa **"Asignar"**
+3. Confirma la asignación
 
-Después de asignar, usa **"Notificar asignaciones Fase 1"** para enviar a cada evaluador un correo con la lista de trabajos que tiene pendientes.
+Después de asignar, usa **"Notificar asignaciones Fase 1"** (pestaña **Evaluadores**) para enviar a cada evaluador un correo con la lista de trabajos que tiene pendientes.
 
 > ✓ El trabajo cambia automáticamente a estado `under_review`
 
@@ -72,7 +68,7 @@ Después de asignar, usa **"Notificar asignaciones Fase 1"** para enviar a cada 
 
 ## Paso 4: Dar tiempo a los evaluadores
 
-Los evaluadores necesitan tiempo para completar sus revisiones. Puedes monitorear el progreso desde el **Dashboard**:
+Los evaluadores necesitan tiempo para completar sus revisiones. Puedes monitorear la carga y actividad de cada juez desde la pestaña **Evaluadores**, y el avance por trabajo desde el **Dashboard**:
 
 - **⏳ Vacío** — Evaluador no ha comenzado
 - **📝 Progreso** — Evaluador guardó un borrador
