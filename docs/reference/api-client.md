@@ -42,8 +42,12 @@ Elimina la sesión de `localStorage`.
 |---|---|---|
 | `getEvaluators()` | — | Lista de evaluadores |
 | `getAssignments()` | — | Todas las asignaciones con datos enriquecidos |
-| `assignWork(workId, evaluatorId)` | workId, evaluatorId | Asignación manual |
-| `assignAllPending()` | — | Asignación automática masiva |
+| `assignWork(workId, evaluatorId)` | workId, evaluatorId | Asignación manual (legacy) |
+| `assignWorkManual(workId, evaluatorId)` | workId, evaluatorId | Asignación manual desde el admin (valida admin, duplicados y límite de 3) |
+| `unassignWork(assignmentId)` | assignmentId | Quita una asignación pendiente de Fase 1 |
+| `assignAllPending()` | — | Completa evaluadores faltantes en Fase 1 |
+| `setEvaluatorEligibility(evaluatorId, eligible)` | evaluatorId, boolean | Activa/desactiva a un evaluador para asignaciones automáticas |
+| `redistributeAssignments(phase)` | `'fase1'` o `'fase2'` | Quita pendientes y reparte de nuevo sin tocar completadas |
 | `notifyEvaluatorAssignments()` | — | Notifica por correo los trabajos de Fase 1 asignados |
 
 ### Evaluaciones

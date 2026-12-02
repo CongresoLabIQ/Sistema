@@ -7,8 +7,8 @@ const RESET_TOKEN_EXPIRY_HOURS = 1;
 // --- Versión del backend ---
 // Actualizar junto con CHANGELOG.md cada vez que se despliegue Code.gs.
 // El admin dashboard la muestra para confirmar qué versión está activa.
-const BACKEND_VERSION = '1.8.0';
-const BACKEND_BUILD_DATE = '2026-12-01';
+const BACKEND_VERSION = '1.9.0';
+const BACKEND_BUILD_DATE = '2026-12-02';
 
 // --- Fase 2: presentaciones orales (hoja propia) ---
 const ORAL_PRESENTATIONS_SHEET = 'oral_presentations';
@@ -85,6 +85,7 @@ function doGet(e) {
 
       const now = Date.now();
       const estaCompletada = (a) => String(a.status || '').toLowerCase() === 'completed';
+      const excluidos = getEvaluadoresExcluidos();
       const evaluators = users.filter(u => u.user_type === 'evaluator').map(u => {
         const row = statuses.find(s => String(s.evaluator_id) === String(u.id)) || {};
         const lastAct = row.last_activity ? new Date(row.last_activity).getTime() : 0;
@@ -98,6 +99,9 @@ function doGet(e) {
           id: u.id,
           name: u.name,
           email: u.email,
+          facultad: u.facultad || '',
+          grupos_imparte: u.grupos_imparte || '',
+          eligible: evaluadorEsElegible(u, excluidos),
           status: row.status || 'available',
           last_activity: row.last_activity || null,
           lastActivityMs: lastAct || 0,
@@ -194,6 +198,7 @@ function doGet(e) {
       const helpRequests = getSheetData(db, 'help_requests');
 
       const now = Date.now();
+      const excluidos = getEvaluadoresExcluidos();
       const evaluators = users.filter(u => u.user_type === 'evaluator').map(u => {
         const row = statuses.find(s => String(s.evaluator_id) === String(u.id)) || {};
         const lastAct = row.last_activity ? new Date(row.last_activity).getTime() : 0;
@@ -208,6 +213,8 @@ function doGet(e) {
           name: u.name,
           email: u.email,
           facultad: u.facultad || '',
+          grupos_imparte: u.grupos_imparte || '',
+          eligible: evaluadorEsElegible(u, excluidos),
           status: row.status || EV_STATUS.AVAILABLE,
           last_activity: row.last_activity || null,
           lastActivityMs: lastAct || 0,
@@ -392,6 +399,160 @@ function guardarClaveConfig(key, value) {
   }
   if (idx > -1) configSheet.getRange(idx + 1, 2).setValue(value);
   else configSheet.appendRow([k, value]);
+}
+
+// --- ELEGIBILIDAD DE EVALUADORES PARA ASIGNACIÓN AUTOMÁTICA ---
+// Los IDs guardados aquí no reciben asignaciones automáticas (sí pueden
+// asignarse manualmente desde el dashboard). Se administra desde el panel.
+const EVALUADORES_POR_TRABAJO = 3;
+
+function getEvaluadoresExcluidos() {
+  return String(leerClaveConfig('assignment_excluded_evaluators', ''))
+    .split(',')
+    .map(s => String(s).trim())
+    .filter(Boolean);
+}
+
+function evaluadorEsElegible(user, excluidos) {
+  if (!user) return false;
+  const lista = excluidos || getEvaluadoresExcluidos();
+  return lista.indexOf(String(user.id)) === -1;
+}
+
+function getEvaluadoresElegibles_(db) {
+  const excluidos = getEvaluadoresExcluidos();
+  return getSheetData(db, 'users')
+    .filter(u => u.user_type === 'evaluator' && evaluadorEsElegible(u, excluidos));
+}
+
+function estadoTrabajoAsignable_(status, phase) {
+  const st = String(status || '');
+  if (phase === 'fase2') return st === 'accepted_oral' || st === 'accepted_poster';
+  return st === 'pending' || st === 'under_review';
+}
+
+// Agrega evaluadores a los trabajos que aún no tienen 3, sin tocar los que ya
+// están completos. Reparte por carga para que todos los elegibles reciban algo.
+function repartirAsignacionesFaltantes_(db, phase) {
+  const isFase2 = phase === 'fase2';
+  const sheetName = isFase2 ? 'live_assignments' : 'assignments';
+  const sheet = db.getSheetByName(sheetName);
+  if (!sheet) throw new Error('No existe la hoja ' + sheetName);
+
+  const works = getSheetData(db, 'works');
+  const evaluadores = getEvaluadoresElegibles_(db);
+  const existentes = getSheetData(db, sheetName);
+  const carga = {};
+  evaluadores.forEach(ev => {
+    carga[ev.id] = existentes.filter(a => String(a.evaluator_id) === String(ev.id)).length;
+  });
+
+  let trabajosTocados = 0;
+  let asignacionesNuevas = 0;
+  let trabajosSinCupo = 0;
+  const nuevasFilas = [];
+
+  works.filter(w => estadoTrabajoAsignable_(w.status, phase)).forEach(work => {
+    const propias = existentes.filter(a => String(a.work_id) === String(work.id));
+    const faltan = EVALUADORES_POR_TRABAJO - propias.length;
+    if (faltan <= 0) return;
+
+    const yaAsignados = propias.map(a => String(a.evaluator_id));
+    // En Fase 2 se conserva la separación por sede para evitar choques de horario:
+    // UMIEZ usa la primera mitad de evaluadores y el resto de sedes la segunda.
+    let candidatos = evaluadores;
+    if (isFase2 && String(work.status) === 'accepted_oral') {
+      const mitad = Math.ceil(evaluadores.length / 2);
+      candidatos = work.auditorio === 'UMIEZ'
+        ? evaluadores.slice(0, mitad)
+        : evaluadores.slice(mitad);
+      if (!candidatos.length) candidatos = evaluadores;
+    }
+    const aptos = candidatos.filter(ev =>
+      yaAsignados.indexOf(String(ev.id)) === -1 &&
+      !tieneConflictoDeGrupo(work.grupo, ev.grupos_imparte) &&
+      !esAutoEvaluacion(work, ev)
+    );
+    // Menor carga primero; en empate, el orden de la hoja mantiene equidad.
+    aptos.sort((a, b) => carga[a.id] - carga[b.id]);
+    const elegidos = aptos.slice(0, faltan);
+
+    elegidos.forEach(ev => {
+      nuevasFilas.push([Utilities.getUuid(), work.id, ev.id, 'assigned', new Date(), '']);
+      existentes.push({ work_id: work.id, evaluator_id: ev.id, status: 'assigned' });
+      carga[ev.id] = (carga[ev.id] || 0) + 1;
+      asignacionesNuevas++;
+    });
+
+    if (elegidos.length) {
+      trabajosTocados++;
+      if (!isFase2) updateRow(db, 'works', 'id', work.id, { status: 'under_review' });
+    } else {
+      trabajosSinCupo++;
+    }
+  });
+
+  // Una sola escritura al final: más rápido que appendRow por cada fila.
+  if (nuevasFilas.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, nuevasFilas.length, nuevasFilas[0].length)
+      .setValues(nuevasFilas);
+  }
+
+  return {
+    works: trabajosTocados,
+    assignments: asignacionesNuevas,
+    skipped: trabajosSinCupo,
+    evaluators: evaluadores.length
+  };
+}
+
+// Quita solo las asignaciones pendientes (nunca las completadas) y vuelve a
+// repartir para que quienes se registraron tarde también reciban trabajo.
+function redistribuirAsignacionesPendientes_(db, phase) {
+  const isFase2 = phase === 'fase2';
+  const sheetName = isFase2 ? 'live_assignments' : 'assignments';
+  const sheet = db.getSheetByName(sheetName);
+  if (!sheet) throw new Error('No existe la hoja ' + sheetName);
+
+  const works = getSheetData(db, 'works');
+  const idsObjetivo = works
+    .filter(w => estadoTrabajoAsignable_(w.status, phase))
+    .map(w => String(w.id));
+
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0].map(h => String(h).trim().toLowerCase());
+  const wIdx = headers.indexOf('work_id');
+  const sIdx = headers.indexOf('status');
+  const eIdx = headers.indexOf('evaluator_id');
+  const idsReales = getSheetData(db, 'users').map(u => String(u.id));
+  let eliminadas = 0;
+  const conservar = [];
+
+  // Se conservan las completadas y los dictámenes manuales (ids "man-*").
+  for (let i = 1; i < data.length; i++) {
+    const status = String(data[i][sIdx] || '').toLowerCase();
+    const evId = eIdx > -1 ? String(data[i][eIdx]) : '';
+    const esManual = idsReales.indexOf(evId) === -1;
+    const quitar = idsObjetivo.indexOf(String(data[i][wIdx])) > -1 && status !== 'completed' && !esManual;
+    if (quitar) eliminadas++;
+    else conservar.push(data[i]);
+  }
+
+  // Reescribe la hoja una sola vez (deleteRow por fila es muy lento en Apps Script).
+  if (eliminadas) {
+    sheet.clearContents();
+    sheet.getRange(1, 1, conservar.length + 1, data[0].length)
+      .setValues([data[0]].concat(conservar));
+  }
+
+  const stats = repartirAsignacionesFaltantes_(db, phase);
+  return {
+    removed: eliminadas,
+    works: stats.works,
+    assignments: stats.assignments,
+    skipped: stats.skipped,
+    evaluators: stats.evaluators
+  };
 }
 
 // --- ACTIVIDAD DE EVALUADORES (live_evaluator_status) ---
@@ -626,12 +787,19 @@ function doPost(e) {
     }
 
     else if (data.action === 'assignWork') {
+      if (data.admin_user_id) assertAdmin(db, data.admin_user_id);
       const work = getSheetData(db, 'works').find(w => w.id === data.work_id);
       const ev = getSheetData(db, 'users').find(u => u.id === data.evaluator_id);
-      
-      const esAutoEval = esAutoEvaluacion(work, ev);
+      if (!work || !ev) throw new Error('Trabajo o evaluador no encontrado.');
 
-      if (tieneConflictoDeGrupo(work.grupo, ev.grupos_imparte) || esAutoEval) {
+      const asignaciones = getSheetData(db, 'assignments')
+        .filter(a => String(a.work_id) === String(work.id));
+
+      if (asignaciones.some(a => String(a.evaluator_id) === String(ev.id))) {
+        result = { success: false, error: 'Ese evaluador ya está asignado a este trabajo.' };
+      } else if (asignaciones.length >= EVALUADORES_POR_TRABAJO) {
+        result = { success: false, error: 'Este trabajo ya tiene ' + EVALUADORES_POR_TRABAJO + ' evaluadores. Quita uno antes de asignar otro.' };
+      } else if (tieneConflictoDeGrupo(work.grupo, ev.grupos_imparte) || esAutoEvaluacion(work, ev)) {
         result = { success: false, error: `Conflicto: El profesor tiene relación directa con este trabajo.` };
       } else {
         db.getSheetByName('assignments').appendRow([Utilities.getUuid(), data.work_id, data.evaluator_id, 'assigned', new Date(), '']);
@@ -640,30 +808,86 @@ function doPost(e) {
       }
     }
 
-    else if (data.action === 'assignAllPending') {
-      const works = getSheetData(db, 'works');
-      const evaluators = getSheetData(db, 'users').filter(u => u.user_type === 'evaluator');
-      const assigns = getSheetData(db, 'assignments');
+    else if (data.action === 'unassignWork') {
+      assertAdmin(db, data.admin_user_id);
       const sheet = db.getSheetByName('assignments');
-      let workload = {};
-      evaluators.forEach(ev => workload[ev.id] = assigns.filter(a => a.evaluator_id === ev.id).length);
-      
-      let count = 0;
-      works.filter(w => w.status === 'pending').forEach(work => {
-        let aptos = evaluators.filter(ev => {
-          return !tieneConflictoDeGrupo(work.grupo, ev.grupos_imparte) && !esAutoEvaluacion(work, ev);
-        });
+      const rows = sheet.getDataRange().getValues();
+      const headers = rows[0].map(h => String(h).trim().toLowerCase());
+      const idIdx = headers.indexOf('id');
+      const wIdx = headers.indexOf('work_id');
+      const sIdx = headers.indexOf('status');
+      const eIdx = headers.indexOf('evaluator_id');
+      let quitada = false;
 
-        if (aptos.length < 2) return; 
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][idIdx]) !== String(data.assignment_id)) continue;
+        const workId = rows[i][wIdx];
+        const evId = eIdx > -1 ? rows[i][eIdx] : '';
+        const yaEvaluado = getSheetData(db, 'evaluations').some(e =>
+          String(e.work_id) === String(workId) && String(e.evaluator_id) === String(evId));
+        if (String(rows[i][sIdx] || '').toLowerCase() === 'completed' || yaEvaluado) {
+          result = { success: false, error: 'No se puede quitar una evaluación ya completada.' };
+        } else {
+          sheet.deleteRow(i + 1);
+          const restantes = getSheetData(db, 'assignments')
+            .filter(a => String(a.work_id) === String(workId));
+          if (!restantes.length) updateRow(db, 'works', 'id', workId, { status: 'pending' });
+          result = { success: true };
+        }
+        quitada = true;
+        break;
+      }
+      if (!quitada) result = { success: false, error: 'Asignación no encontrada.' };
+    }
 
-        aptos.sort((a, b) => workload[a.id] - workload[b.id]).slice(0, 3).forEach(ev => {
-          sheet.appendRow([Utilities.getUuid(), work.id, ev.id, 'assigned', new Date(), '']);
-          workload[ev.id]++;
-        });
-        updateRow(db, 'works', 'id', work.id, { status: 'under_review' });
-        count++;
-      });
-      result = { success: true, count: count };
+    else if (data.action === 'assignAllPending') {
+      const stats = repartirAsignacionesFaltantes_(db, 'fase1');
+      result = {
+        success: true,
+        count: stats.works,
+        assignments: stats.assignments,
+        skipped: stats.skipped,
+        evaluators: stats.evaluators
+      };
+    }
+
+    else if (data.action === 'assignLiveWorks') {
+      const stats = repartirAsignacionesFaltantes_(db, 'fase2');
+      result = {
+        success: true,
+        count: stats.works,
+        assignments: stats.assignments,
+        skipped: stats.skipped,
+        evaluators: stats.evaluators
+      };
+    }
+
+    else if (data.action === 'redistributeAssignments') {
+      assertAdmin(db, data.admin_user_id);
+      const stats = redistribuirAsignacionesPendientes_(db, 'fase1');
+      result = { success: true, removed: stats.removed, count: stats.works, assignments: stats.assignments, skipped: stats.skipped, evaluators: stats.evaluators };
+    }
+
+    else if (data.action === 'redistributeLiveAssignments') {
+      assertAdmin(db, data.admin_user_id);
+      const stats = redistribuirAsignacionesPendientes_(db, 'fase2');
+      result = { success: true, removed: stats.removed, count: stats.works, assignments: stats.assignments, skipped: stats.skipped, evaluators: stats.evaluators };
+    }
+
+    else if (data.action === 'setEvaluatorEligibility') {
+      assertAdmin(db, data.admin_user_id);
+      const evId = String(data.evaluator_id || '');
+      const ev = getSheetData(db, 'users').find(u => String(u.id) === evId && u.user_type === 'evaluator');
+      if (!ev) throw new Error('Evaluador no encontrado.');
+      let excluidos = getEvaluadoresExcluidos();
+      const eligible = data.eligible === true || data.eligible === 'true';
+      if (eligible) {
+        excluidos = excluidos.filter(id => id !== evId);
+      } else if (excluidos.indexOf(evId) === -1) {
+        excluidos.push(evId);
+      }
+      guardarClaveConfig('assignment_excluded_evaluators', excluidos.join(','));
+      result = { success: true, eligible: eligible };
     }
 
     else if (data.action === 'submitEvaluation') {
@@ -744,30 +968,6 @@ function doPost(e) {
         try { MailApp.sendEmail({ to: ev.email, subject: "Agenda de Evaluación - Congreso LABIQ", htmlBody: html }); } catch(e) {}
       });
       result = { success: true };
-    }
-
-    else if (data.action === 'assignLiveWorks') {
-      const works = getSheetData(db, 'works');
-      const evaluators = getSheetData(db, 'users').filter(u => u.user_type === 'evaluator');
-      const existing = getSheetData(db, 'live_assignments');
-      const lSheet = db.getSheetByName('live_assignments');
-      let workload = {};
-      evaluators.forEach(ev => workload[ev.id] = existing.filter(a => a.evaluator_id === ev.id).length);
-      
-      const p1 = evaluators.slice(0, Math.ceil(evaluators.length/2)), p2 = evaluators.slice(Math.ceil(evaluators.length/2));
-      let count = 0;
-      function asignar(lista, w) {
-        let aptos = lista.filter(ev => {
-           return !tieneConflictoDeGrupo(w.grupo, ev.grupos_imparte) && !esAutoEvaluacion(w, ev);
-        });
-        aptos.sort((a,b) => workload[a.id] - workload[b.id]).slice(0,3).forEach(ev => {
-          lSheet.appendRow([Utilities.getUuid(), w.id, ev.id, 'assigned', new Date(), '']);
-          workload[ev.id]++; count++;
-        });
-      }
-      works.filter(w => w.status === 'accepted_oral').forEach(w => { if(!existing.some(a => a.work_id === w.id)) asignar(w.auditorio==='UMIEZ'?p1:p2, w); });
-      works.filter(w => w.status === 'accepted_poster').forEach(w => { if(!existing.some(a => a.work_id === w.id)) asignar(evaluators, w); });
-      result = { success: true, count: count };
     }
 
     else if (data.action === 'assignManualLive') {

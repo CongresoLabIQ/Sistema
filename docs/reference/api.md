@@ -258,9 +258,24 @@ Todas las peticiones POST usan `Content-Type: text/plain;charset=utf-8` con body
 {
   "action": "assignWork",
   "work_id": "uuid",
-  "evaluator_id": "uuid"
+  "evaluator_id": "uuid",
+  "admin_user_id": "uuid"
 }
 ```
+
+Agrega un evaluador a un trabajo de Fase 1. Valida duplicados, límite de 3, conflictos de grupo y asesoría. `admin_user_id` es opcional para llamadas legacy, pero el dashboard lo envía para auditar que sea administrador.
+
+#### `unassignWork`
+
+```json
+{
+  "action": "unassignWork",
+  "admin_user_id": "uuid",
+  "assignment_id": "uuid"
+}
+```
+
+Quita una asignación pendiente de Fase 1. Rechaza evaluaciones ya completadas. Si el trabajo queda sin evaluadores, regresa a `pending`.
 
 #### `assignAllPending`
 
@@ -270,7 +285,35 @@ Todas las peticiones POST usan `Content-Type: text/plain;charset=utf-8` con body
 }
 ```
 
-Asigna automáticamente hasta 3 evaluadores a cada trabajo pendiente, evitando conflictos de grupo.
+Completa hasta 3 evaluadores los trabajos `pending` y `under_review` que tengan menos, usando solo evaluadores elegibles (no excluidos desde el dashboard). Devuelve `count` (trabajos tocados), `assignments` (nuevas asignaciones), `skipped` (trabajos sin cupo por conflictos) y `evaluators`.
+
+#### `assignLiveWorks`
+
+Completa hasta 3 evaluadores los trabajos aceptados (`accepted_oral` y `accepted_poster`) que tengan menos. Conserva la separación por sede de Fase 2: UMIEZ usa la primera mitad de evaluadores y el resto de auditorios la segunda.
+
+#### `redistributeAssignments` / `redistributeLiveAssignments`
+
+```json
+{
+  "action": "redistributeAssignments",
+  "admin_user_id": "uuid"
+}
+```
+
+Quita únicamente las asignaciones pendientes (nunca las completadas) de Fase 1 o Fase 2 y las reparte de nuevo entre los evaluadores elegibles. Devuelve `removed`, `count`, `assignments` y `skipped`.
+
+#### `setEvaluatorEligibility`
+
+```json
+{
+  "action": "setEvaluatorEligibility",
+  "admin_user_id": "uuid",
+  "evaluator_id": "uuid",
+  "eligible": false
+}
+```
+
+Activa o desactiva a un evaluador para las asignaciones automáticas. Se guarda en `config` como `assignment_excluded_evaluators` (lista de IDs separada por comas).
 
 #### `notifyEvaluatorAssignments`
 

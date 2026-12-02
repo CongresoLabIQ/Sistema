@@ -110,6 +110,42 @@ const apiClient = {
         return await postData({ action: 'assignAllPending' });
     },
 
+    // Control de quién recibe asignaciones automáticas (Fase 1 y Fase 2)
+    async setEvaluatorEligibility(evaluatorId, eligible) {
+        return await postData({
+            action: 'setEvaluatorEligibility',
+            admin_user_id: this._sessionId(),
+            evaluator_id: evaluatorId,
+            eligible: !!eligible
+        });
+    },
+
+    // Quita solo asignaciones pendientes y vuelve a repartir (nunca toca completadas)
+    async redistributeAssignments(phase) {
+        return await postData({
+            action: phase === 'fase2' ? 'redistributeLiveAssignments' : 'redistributeAssignments',
+            admin_user_id: this._sessionId()
+        });
+    },
+
+    // Asignación manual de un evaluador a un trabajo de Fase 1
+    async assignWorkManual(workId, evaluatorId) {
+        return await postData({
+            action: 'assignWork',
+            admin_user_id: this._sessionId(),
+            work_id: workId,
+            evaluator_id: evaluatorId
+        });
+    },
+
+    async unassignWork(assignmentId) {
+        return await postData({
+            action: 'unassignWork',
+            admin_user_id: this._sessionId(),
+            assignment_id: assignmentId
+        });
+    },
+
     // Notifica por correo a cada evaluador los trabajos de Fase 1 que tiene asignados
     async notifyEvaluatorAssignments() {
         return await postData({

@@ -53,7 +53,7 @@
 | Funcionalidad | Descripción |
 |---|---|
 | 📋 **Panel centralizado** | Dashboard con estadísticas y tabla de progreso filtrable |
-| 🔄 **Asignación inteligente** | Distribución aleatoria de trabajos entre evaluadores (3 por trabajo) |
+| 🔄 **Asignación inteligente** | Distribución balanceada entre evaluadores (3 por trabajo), con control de quién participa, relleno de faltantes y redistribución de pendientes |
 | ✅ **Dictaminación masiva** | Finalización de evaluaciones con cálculo de puntajes y clasificación automática |
 | 📅 **Gestión de horarios** | Programación de presentaciones orales (20 min por slot) y póster |
 | 🏆 **Generación de certificados** | Creación automatizada desde plantilla de Google Slides |

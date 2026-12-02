@@ -745,6 +745,79 @@ h1, h2, h3, h4, h5, h6 {
 /* Rubric slider */
 .rubric-slider { width: 100%; }
 
+/* Slider + botones de paso: en móvil el deslizador es poco preciso,
+   así que se acompaña de botones − / + con área táctil amplia. */
+.slider-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  --slider-thumb-size: 1rem;
+}
+.slider-control .rubric-slider,
+.slider-control .live-slider {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  /* Permite desplazar la página en vertical sin perder el arrastre horizontal. */
+  touch-action: pan-y;
+}
+.rubric-step-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--unam-blue);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.rubric-step-btn:hover:not(:disabled) {
+  background: var(--unam-blue);
+  border-color: var(--unam-blue);
+  color: #fff;
+}
+.rubric-step-btn:active:not(:disabled) { transform: scale(0.94); }
+.rubric-step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (pointer: coarse) {
+  .slider-control { gap: 0.65rem; --slider-thumb-size: 1.6rem; }
+  .slider-control .rubric-slider,
+  .slider-control .live-slider { height: 2rem; }
+  .rubric-step-btn { width: 2.75rem; height: 2.75rem; font-size: 1.35rem; }
+  /* Pulgar más grande para arrastrar con precisión */
+  .slider-control .form-range::-webkit-slider-thumb {
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-top: -0.55rem;
+  }
+  .slider-control .form-range::-moz-range-thumb {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+}
+
+[data-theme="dark"] .rubric-step-btn {
+  background: #111827;
+  border-color: #374151;
+  color: #e5e7eb;
+}
+[data-theme="dark"] .rubric-step-btn:hover:not(:disabled) {
+  background: var(--unam-gold);
+  border-color: var(--unam-gold);
+  color: var(--unam-blue);
+}
+
 /* Modal bg-unam */
 .modal-header.bg-unam { background: var(--unam-blue) !important; }
 

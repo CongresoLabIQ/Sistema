@@ -70,6 +70,8 @@ La rúbrica tiene **11 categorías** y **23 rubros** que suman **100 puntos**. C
 
 Usa los **sliders interactivos** para asignar cada puntuación. El sistema calcula el subtotal de cada categoría y el total sobre 100. Un rubro **sí puede quedar en 0** si así corresponde.
 
+> 📱 **En el celular:** cada barra tiene botones **− / +** para ajustar con precisión. Un toque accidental sobre la pista ya no cambia la calificación; para moverla, arrastra el círculo o usa los botones. Al tocar la rúbrica se cierra el teclado del campo de comentarios, y el botón **“↑ Volver a la rúbrica”** te regresa al último rubro que modificaste.
+
 > ⚠️ **Retroalimentación obligatoria:** antes de enviar, el campo de comentarios debe tener al menos **50 caracteres**. Si falta, el sistema resalta el campo en rojo, lo lleva a la vista y muestra un aviso indicando cuántos caracteres faltan.
 
 ---
@@ -116,7 +118,9 @@ Para la evaluación de presentaciones orales/póster, los criterios cambian. Con
 |---|---|
 | No veo trabajos asignados | Contacta al administrador para que te asigne trabajos |
 | El slider no responde | Verifica que JavaScript esté habilitado en tu navegador |
-| No puedo enviar la evaluación | Asegúrate de que todos los criterios tengan un valor asignado |
+| Un roce cambia el puntaje sin querer | Usa los botones **− / +** o arrastra el círculo; los toques sobre la pista se ignoran |
+| El teclado tapa la rúbrica | Toca cualquier barra para cerrar el teclado o usa **“↑ Volver a la rúbrica”** |
+| No puedo enviar la evaluación | Revisa que la retroalimentación tenga al menos 50 caracteres |
 | El PDF no carga | El enlace está en el modal de evaluación; cópialo y pégalo en una nueva pestaña |
 
 ---

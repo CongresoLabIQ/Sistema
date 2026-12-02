@@ -140,6 +140,56 @@
                         </div>
                     </div>
 
+                    <!-- Control de asignaciones: quién recibe evaluaciones -->
+                    <div class="card border-0 shadow-sm mb-3" id="assignmentControlCard">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+                                <div>
+                                    <h5 class="fw-bold mb-1">Asignación de evaluadores</h5>
+                                    <p class="text-muted small mb-0">
+                                        Elige quién recibe trabajos automáticamente y completa los trabajos que aún no tienen
+                                        3 evaluadores. Útil cuando un profesor se registra después de la asignación inicial.
+                                    </p>
+                                </div>
+                                <div class="ms-auto d-flex flex-wrap gap-2">
+                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase1', this)">
+                                        Completar Fase 1
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase1', this)">
+                                        Redistribuir Fase 1
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary fw-bold" onclick="fillMissingAssignments('fase2', this)">
+                                        Completar Fase 2
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-warning fw-bold" onclick="redistributeAssignments('fase2', this)">
+                                        Redistribuir Fase 2
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table data-table table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Evaluador</th>
+                                            <th>Facultad / Grupos</th>
+                                            <th class="text-center" style="width:150px;">Fase 1</th>
+                                            <th class="text-center" style="width:150px;">Fase 2</th>
+                                            <th class="text-center" style="width:170px;">Recibe asignaciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="assignmentEvaluatorBody">
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Cargando...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="alert alert-light border small mt-3 mb-0">
+                                <strong>Completar</strong> solo agrega evaluadores donde faltan (no modifica lo ya asignado).
+                                <strong>Redistribuir</strong> reasigna únicamente las evaluaciones pendientes y conserva las
+                                ya completadas.
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Progreso de evaluaciones por trabajo -->
                     <div class="card border-0 shadow-sm">
                         <div class="card-body p-0">
@@ -738,6 +788,7 @@
         let liveData = null;
         let liveEvaluatorsCache = [];
         let liveAssignmentsCache = [];
+        let evaluatorsCache = [];
         let reassignState = { evaluatorId: null };
         let livePollTimer = null;
 
@@ -780,7 +831,7 @@
                 loadEvaluationMaintenanceTgl();
                 loadBackendVersion();
                 loadSubmissionDeadline();
-                loadEvaluatorActivity();
+                await loadEvaluatorActivity();
             } catch (e) { showToast('Error al cargar: ' + e.message, 'error'); }
         }
 
@@ -938,7 +989,10 @@
                 showToast(res.error, 'error');
             }
         }
-        function showEvaluatorsModal(workId) {
+        async function showEvaluatorsModal(workId) {
+            if (!evaluatorsCache.length) {
+                try { evaluatorsCache = await window.apiClient.getEvaluatorActivity(); } catch (e) { evaluatorsCache = []; }
+            }
             const work = allWorks.find(w => w.id === workId);
             const workAssignments = allAssignmentsCache.filter(a => a.work_id === workId);
             const completed = workAssignments.filter(a => a.status === 'completed').length;
@@ -949,15 +1003,39 @@
                     const name = a.user_profiles?.name || a.evaluators?.name || 'Evaluador';
                     const isCompleted = a.status === 'completed';
                     const score = isCompleted ? getScoreFromAssignment(a) : null;
+                    const canRemove = !isCompleted && a.user_profiles && a.user_profiles.id;
+                    const removeBtn = canRemove
+                        ? `<button class="btn btn-sm btn-outline-danger ms-2" onclick="removeAssignment('${a.id}','${workId}')" title="Quitar a este evaluador">Quitar</button>`
+                        : '';
                     return `<div class="d-flex justify-content-between align-items-center py-2 px-2 rounded ${isCompleted ? 'bg-light' : ''}" style="border-bottom:1px solid #f0f0f0;">
                         <span class="small">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             ${name}
                         </span>
-                        <span class="badge bg-${isCompleted ? 'success' : 'warning text-dark'}">${isCompleted ? (score != null ? score + ' pts' : 'Completado') : 'Pendiente'}</span>
+                        <span class="d-flex align-items-center">
+                            <span class="badge bg-${isCompleted ? 'success' : 'warning text-dark'}">${isCompleted ? (score != null ? score + ' pts' : 'Completado') : 'Pendiente'}</span>
+                            ${removeBtn}
+                        </span>
                     </div>`;
                 }).join('')
                 : '<p class="text-muted small mb-0">Sin evaluadores asignados.</p>';
+
+            const yaAsignados = workAssignments.map(a => String(a.evaluator_id));
+            const disponibles = evaluatorsCache.filter(ev => yaAsignados.indexOf(String(ev.id)) === -1);
+            const assignForm = workAssignments.length >= 3
+                ? '<div class="alert alert-info small mt-3 mb-0">Este trabajo ya tiene 3 evaluadores. Quita uno para asignar a otro profesor.</div>'
+                : `<div class="mt-3 pt-3 border-top">
+                    <label class="form-label small fw-semibold mb-1">Asignar evaluador manualmente</label>
+                    <div class="input-group input-group-sm">
+                        <select class="form-select" id="manualEvaluatorSelect">
+                            ${disponibles.length
+                                ? disponibles.map(ev => `<option value="${ev.id}">${escapeHtmlLive(ev.name || 'Evaluador')}${ev.grupos_imparte ? ' — grupos: ' + escapeHtmlLive(ev.grupos_imparte) : ''}</option>`).join('')
+                                : '<option value="">Sin evaluadores disponibles</option>'}
+                        </select>
+                        <button class="btn btn-primary" ${disponibles.length ? '' : 'disabled'} onclick="assignEvaluatorToWork('${workId}')">Asignar</button>
+                    </div>
+                    <div class="form-text">Se validan automáticamente conflictos de grupo y asesoría.</div>
+                </div>`;
 
             document.getElementById('evaluatorsModalBody').innerHTML = `
                 <div class="mb-3">
@@ -969,9 +1047,34 @@
                     ${scoreInfo ? `<span class="badge bg-primary">Promedio: ${scoreInfo.avg}</span>` : ''}
                 </div>
                 <div>${evalNames}</div>
+                ${assignForm}
             `;
 
             new bootstrap.Modal(document.getElementById('evaluatorsModal')).show();
+        }
+
+        async function assignEvaluatorToWork(workId) {
+            const select = document.getElementById('manualEvaluatorSelect');
+            const evaluatorId = select ? select.value : '';
+            if (!evaluatorId) return showToast('Selecciona un evaluador.', 'warning');
+            const res = await window.apiClient.assignWorkManual(workId, evaluatorId);
+            if (!res.success) return showToast(res.error || 'No se pudo asignar al evaluador.', 'error');
+            showToast('Evaluador asignado al trabajo.', 'success');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('evaluatorsModal'));
+            if (modal) modal.hide();
+            await loadAdminDashboard();
+            showEvaluatorsModal(workId);
+        }
+
+        async function removeAssignment(assignmentId, workId) {
+            if (!confirm('¿Quitar a este evaluador de este trabajo?')) return;
+            const res = await window.apiClient.unassignWork(assignmentId);
+            if (!res.success) return showToast(res.error || 'No se pudo quitar la asignación.', 'error');
+            showToast('Evaluador removido del trabajo.', 'success');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('evaluatorsModal'));
+            if (modal) modal.hide();
+            await loadAdminDashboard();
+            showEvaluatorsModal(workId);
         }
 
         function showAdvisorsModal(workId) {
@@ -1232,8 +1335,11 @@
 
         // ✅ CORREGIDO: Una sola llamada al backend en vez de loop de llamadas HTTP
         async function assignAllPendingWorks() {
-            if (!pendingWorks.length) return showToast('No hay trabajos pendientes de asignar.', 'warning');
-            if (!confirm(`¿Asignar ${pendingWorks.length} trabajo(s) automáticamente?\n\nCada uno será asignado a 3 evaluadores distintos al azar.`)) return;
+            const incompletos = allWorks.filter(w =>
+                (w.status === 'pending' || w.status === 'under_review') &&
+                allAssignmentsCache.filter(a => a.work_id === w.id).length < 3);
+            if (!incompletos.length) return showToast('Todos los trabajos ya tienen 3 evaluadores asignados.', 'warning');
+            if (!confirm(`Se completarán ${incompletos.length} trabajo(s) que tienen menos de 3 evaluadores.\n\nSolo se usarán los evaluadores activos para asignaciones automáticas.`)) return;
 
             progressModal.show();
             document.getElementById('progressMessage').innerText = 'Asignando evaluadores... por favor espera.';
@@ -1241,7 +1347,9 @@
                 const res = await window.apiClient.assignAllPending();
                 progressModal.hide();
                 if (res.success) {
-                    showToast(`Se asignaron ${res.count} trabajo(s) a 3 evaluadores cada uno.`, 'success');
+                    let msg = `Se agregaron ${res.assignments || 0} asignación(es) en ${res.count || 0} trabajo(s).`;
+                    if (res.skipped) msg += ` ${res.skipped} trabajo(s) quedaron sin cupo por conflictos.`;
+                    showToast(msg, 'success');
                     loadAdminDashboard();
                 } else {
                     showToast('Error: ' + res.error, 'error');
@@ -1291,14 +1399,20 @@
 
         // --- FASE 2 ---
         async function assignLiveJudges() {
-            if (!confirm('¿Asignar evaluadores a todos los trabajos aceptados para la evaluación presencial?')) return;
+            if (!confirm('¿Completar los trabajos aceptados que tengan menos de 3 evaluadores para la evaluación presencial?')) return;
             progressModal.show();
             document.getElementById('progressMessage').innerText = 'Asignando evaluadores presenciales...';
             try {
                 const res = await window.apiClient.assignLiveWorks();
                 progressModal.hide();
-                if (res.success) showToast(`Se generaron ${res.count} asignaciones para el evento.`, 'success');
-                else showToast('Error: ' + res.error, 'error');
+                if (res.success) {
+                    let msg = `Se agregaron ${res.assignments || 0} asignación(es) en ${res.count || 0} trabajo(s).`;
+                    if (res.skipped) msg += ` ${res.skipped} trabajo(s) quedaron sin cupo por conflictos.`;
+                    showToast(msg, 'success');
+                    loadAdminDashboard();
+                } else {
+                    showToast('Error: ' + res.error, 'error');
+                }
             } catch (e) { progressModal.hide(); showToast('Error: ' + e.message, 'error'); }
         }
 
@@ -1524,6 +1638,8 @@
             if (!body) return;
             try {
                 const evaluators = await window.apiClient.getEvaluatorActivity();
+                evaluatorsCache = evaluators;
+                renderAssignmentControl(evaluators);
                 if (!evaluators.length) {
                     body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
                     return;
@@ -1541,6 +1657,122 @@
                 `).join('');
             } catch (e) {
                 body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Error al cargar la actividad.</td></tr>';
+            }
+        }
+
+        // Tabla de control: todos los evaluadores con su carga y un interruptor
+        // para decidir si participan en las asignaciones automáticas.
+        function renderAssignmentControl(evaluators) {
+            const body = document.getElementById('assignmentEvaluatorBody');
+            if (!body) return;
+            if (!evaluators.length) {
+                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No hay evaluadores registrados aún.</td></tr>';
+                return;
+            }
+            body.innerHTML = evaluators.map(ev => {
+                const eligible = ev.eligible !== false;
+                const safeId = escapeHtmlLive(ev.id);
+                const totalAsignadas = (Number(ev.phase1Assigned) || 0) + (Number(ev.phase2Assigned) || 0);
+                const sinAsignaciones = totalAsignadas === 0;
+                return `<tr class="${sinAsignaciones ? 'table-warning' : ''}">
+                    <td>
+                        <div class="fw-semibold small">${escapeHtmlLive(ev.name || 'Evaluador')}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">${escapeHtmlLive(ev.email || '')}</div>
+                        ${sinAsignaciones ? '<span class="badge bg-warning text-dark mt-1">Sin asignaciones</span>' : ''}
+                    </td>
+                    <td class="small">
+                        <div>${escapeHtmlLive(ev.facultad || '—')}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">${ev.grupos_imparte ? 'Grupos: ' + escapeHtmlLive(ev.grupos_imparte) : 'Sin grupos'}</div>
+                    </td>
+                    <td class="small text-center">${evaluatorProgressCell({ totalDone: ev.phase1Done, assigned: ev.phase1Assigned })}</td>
+                    <td class="small text-center">${evaluatorProgressCell({ totalDone: ev.phase2Done, assigned: ev.phase2Assigned })}</td>
+                    <td class="text-center">
+                        <div class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="elig-${safeId}"
+                                ${eligible ? 'checked' : ''} onchange="toggleEvaluatorEligibility('${safeId}', this.checked, this)">
+                            <label class="form-check-label small" for="elig-${safeId}" id="elig-label-${safeId}">${eligible ? 'Sí' : 'No'}</label>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function toggleEvaluatorEligibility(id, eligible, el) {
+            el.disabled = true;
+            const label = document.getElementById('elig-label-' + id);
+            if (label) label.textContent = eligible ? 'Sí' : 'No';
+            try {
+                const res = await window.apiClient.setEvaluatorEligibility(id, eligible);
+                if (res.success) {
+                    showToast(eligible
+                        ? 'El evaluador ya participa en las asignaciones automáticas.'
+                        : 'El evaluador ya no recibirá asignaciones automáticas.', 'success');
+                    loadEvaluatorActivity();
+                } else {
+                    el.checked = !eligible;
+                    if (label) label.textContent = !eligible ? 'Sí' : 'No';
+                    showToast('Error: ' + (res.error || 'No se pudo guardar'), 'error');
+                }
+            } catch (e) {
+                el.checked = !eligible;
+                if (label) label.textContent = !eligible ? 'Sí' : 'No';
+                showToast('Error: ' + e.message, 'error');
+            }
+            el.disabled = false;
+        }
+
+        // Agrega evaluadores a los trabajos que no llegan a 3 (no quita nada).
+        async function fillMissingAssignments(phase, btn) {
+            const esFase2 = phase === 'fase2';
+            if (!confirm(esFase2
+                ? '¿Completar los trabajos de Fase 2 que tengan menos de 3 evaluadores?'
+                : '¿Completar los trabajos de Fase 1 que tengan menos de 3 evaluadores?')) return;
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Completando...'; }
+            try {
+                const res = esFase2
+                    ? await window.apiClient.assignLiveWorks()
+                    : await window.apiClient.assignAllPending();
+                if (res.success) {
+                    let msg = `Se agregaron ${res.assignments || 0} asignación(es) en ${res.count || 0} trabajo(s).`;
+                    if (res.skipped) msg += ` Quedaron ${res.skipped} sin cupo por conflictos o falta de evaluadores.`;
+                    showToast(msg, 'success');
+                    loadAdminDashboard();
+                    pollLiveDashboard();
+                } else {
+                    showToast('Error: ' + (res.error || 'No se pudieron completar las asignaciones'), 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
+            }
+        }
+
+        // Reasigna solo las evaluaciones pendientes para repartir carga entre todos.
+        async function redistributeAssignments(phase, btn) {
+            const esFase2 = phase === 'fase2';
+            if (!confirm((esFase2
+                ? 'Se quitarán las asignaciones PENDIENTES de Fase 2 y se repartirán de nuevo entre los evaluadores activos.\n\n'
+                : 'Se quitarán las asignaciones PENDIENTES de Fase 1 y se repartirán de nuevo entre los evaluadores activos.\n\n')
+                + 'Las evaluaciones ya completadas NO se tocan. ¿Continuar?')) return;
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Redistribuyendo...'; }
+            try {
+                const res = await window.apiClient.redistributeAssignments(phase);
+                if (res.success) {
+                    let msg = `Se quitaron ${res.removed || 0} asignación(es) pendiente(s) y se crearon ${res.assignments || 0} nueva(s).`;
+                    if (res.skipped) msg += ` ${res.skipped} trabajo(s) quedaron sin cupo por conflictos.`;
+                    showToast(msg, 'success');
+                    loadAdminDashboard();
+                    pollLiveDashboard();
+                } else {
+                    showToast('Error: ' + (res.error || 'No se pudieron redistribuir las asignaciones'), 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
         }
 

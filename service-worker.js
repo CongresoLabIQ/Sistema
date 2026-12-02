@@ -1,4 +1,4 @@
-const CACHE_NAME = 'labiq-v14';
+const CACHE_NAME = 'labiq-v16';
 const ASSETS = [
     '/',
     'index.html',

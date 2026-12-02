@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.9.1] — 2026-12-02
+
+### Fixed
+- **Evaluación móvil — sliders menos sensibles:** un toque accidental sobre la pista de la barra de puntuación ya no modifica la calificación. El valor solo cambia al arrastrar el pulgar o al usar los nuevos botones **− / +**, que tienen área táctil amplia.
+- **Retroalimentación que “atrapaba” el cursor:** al tocar la rúbrica o cualquier otra parte del modal se cierra el teclado del campo de comentarios. Se añadió el botón **“↑ Volver a la rúbrica”**, que cierra el teclado y regresa al último rubro modificado.
+- **Controles de Fase 2:** las barras de la evaluación presencial reciben el mismo tratamiento táctil y los botones de paso.
+- Caché PWA renovada a `labiq-v16`.
+
+## [1.9.0] — 2026-12-02
+
+### Added
+- **Control de evaluadores desde el admin:** nueva tarjeta “Asignación de evaluadores” con la carga de cada profesor en Fase 1 y Fase 2 y un interruptor para decidir quién recibe asignaciones automáticas (`setEvaluatorEligibility`, configuración `assignment_excluded_evaluators`).
+- **Completar asignaciones faltantes:** `assignAllPending` y `assignLiveWorks` ahora rellenan hasta 3 evaluadores los trabajos `pending`, `under_review` y aceptados que tengan menos, en lugar de ignorar los que ya estaban en revisión. Así los profesores que se registran tarde también reciben trabajos.
+- **Redistribuir pendientes:** acciones `redistributeAssignments` y `redistributeLiveAssignments` que quitan solo asignaciones no completadas y reparten la carga entre los evaluadores activos, conservando las evaluaciones ya realizadas.
+- **Asignación manual por trabajo:** el modal “Ver evaluadores” permite agregar a un profesor concreto (con validación de conflictos de grupo/asesoría) y quitar asignaciones pendientes (`unassignWork`).
+
+### Changed
+- La asignación automática solo considera evaluadores activos para asignación y conserva la separación por sede de Fase 2 (UMIEZ vs. resto de auditorios).
+- Caché PWA renovada a `labiq-v15`.
 ## [1.8.0] — 2026-12-01
 
 ### Added

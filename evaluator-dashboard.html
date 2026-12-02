@@ -81,6 +81,7 @@
                     <strong>Instrucciones:</strong> Abre el PDF de cada trabajo y califica cada rubro de la rúbrica
                     del 0 a su puntaje máximo. El sistema calcula los subtotales y el total sobre 100 automáticamente.
                     Solo ves los trabajos que aún <strong>no has evaluado</strong>.
+                    <br><small>En el celular usa los botones <strong>− / +</strong> o arrastra el círculo del control; un toque sobre la barra ya no cambia la calificación.</small>
                     <br><small>La retroalimentación debe tener al menos <strong>50 caracteres</strong> para poder enviar la evaluación.</small>
                 </div>
                 <div id="phase1Maintenance" class="d-none">
@@ -464,12 +465,18 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center">
+                    <div class="mb-3" id="evalCommentsBlock">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <label class="form-label fw-bold mb-1" for="evalComments">Comentarios y Retroalimentación</label>
-                            <small id="evalCommentsCounter" class="text-muted">0 / 50 caracteres</small>
+                            <div class="d-flex align-items-center gap-2">
+                                <small id="evalCommentsCounter" class="text-muted">0 / 50 caracteres</small>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="evalBackToRubricBtn" onclick="backToRubric()"
+                                    title="Cierra el teclado y regresa a las barras de evaluación">
+                                    ↑ Volver a la rúbrica
+                                </button>
+                            </div>
                         </div>
-                        <textarea class="form-control" id="evalComments" rows="4"
+                        <textarea class="form-control" id="evalComments" rows="4" enterkeyhint="done"
                             placeholder="Escribe aquí las observaciones para el alumno (mínimo 50 caracteres)..."></textarea>
                     </div>
                     </div> <!-- .eval-rubric-content -->
@@ -818,8 +825,14 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Comentarios adicionales</label>
-                            <textarea class="form-control" id="liveComments" rows="3"
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <label class="form-label mb-1" for="liveComments">Comentarios adicionales</label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="liveBackToRubricBtn"
+                                    onclick="backToLiveRubric()" title="Cierra el teclado y regresa a las barras de evaluación">
+                                    ↑ Volver a la rúbrica
+                                </button>
+                            </div>
+                            <textarea class="form-control" id="liveComments" rows="3" enterkeyhint="done"
                                 placeholder="Observaciones sobre la presentación en vivo..."></textarea>
                         </div>
                     </form>
@@ -876,6 +889,212 @@
 
         // Mínimo de caracteres exigido en la retroalimentación (Fase 1)
         const MIN_FEEDBACK_CHARS = 50;
+
+        // ============================================================
+        // CONTROL TÁCTIL DE LOS SLIDERS (Fase 1 y Fase 2)
+        // ------------------------------------------------------------
+        // En móvil un roce sobre la pista mueve el pulgar y modifica
+        // calificaciones ya puestas. Aquí se ignoran los toques sin
+        // arrastre y se añaden botones − / + con área táctil amplia.
+        // ============================================================
+        const SLIDER_TAP_THRESHOLD_PX = 12;
+        let sliderTouchInfo = null;
+        let lastRubricSliderId = null;
+        let lastLiveSliderId = null;
+
+        function sliderValueId(slider) {
+            return slider.id.replace(/^r_/, 'val_');
+        }
+
+        function refreshSliderValue(slider) {
+            const display = document.getElementById(sliderValueId(slider));
+            if (display) display.innerText = slider.value;
+            if (slider.classList.contains('live-slider')) {
+                if (typeof updLive === 'function') updLive();
+            } else {
+                updateTotalScore();
+            }
+        }
+
+        function setSliderEnabled(slider, enabled) {
+            if (!slider) return;
+            slider.disabled = !enabled;
+            const control = slider.closest('.slider-control');
+            if (control) {
+                control.querySelectorAll('.rubric-step-btn').forEach(btn => { btn.disabled = !enabled; });
+            }
+        }
+
+        function stepSlider(slider, delta) {
+            if (!slider || slider.disabled) return;
+            const min = parseFloat(slider.min || '0');
+            const max = parseFloat(slider.max || '100');
+            const step = parseFloat(slider.step || '1') || 1;
+            const actual = parseFloat(slider.value) || 0;
+            const next = Math.min(max, Math.max(min, actual + delta * step));
+            if (next === actual) return;
+            slider.value = String(next);
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        // Al tocar la rúbrica se cierra el teclado para que no se quede
+        // "atrapado" en el campo de retroalimentación.
+        function blurFeedbackFields() {
+            ['evalComments', 'liveComments'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && typeof el.blur === 'function') el.blur();
+            });
+        }
+
+        function enhanceSlider(slider) {
+            if (!slider || slider.dataset.touchEnhanced === '1') return;
+            slider.dataset.touchEnhanced = '1';
+
+            const control = document.createElement('div');
+            control.className = 'slider-control';
+            slider.parentNode.insertBefore(control, slider);
+
+            const label = slider.closest('.rubric-item')?.querySelector('label');
+            const labelText = (label ? label.textContent : 'calificación').replace(/\s+/g, ' ').trim();
+
+            const minus = document.createElement('button');
+            minus.type = 'button';
+            minus.className = 'rubric-step-btn';
+            minus.textContent = '−';
+            minus.setAttribute('aria-label', 'Bajar ' + labelText);
+            minus.addEventListener('click', () => {
+                blurFeedbackFields();
+                stepSlider(slider, -1);
+            });
+
+            const plus = document.createElement('button');
+            plus.type = 'button';
+            plus.className = 'rubric-step-btn';
+            plus.textContent = '+';
+            plus.setAttribute('aria-label', 'Subir ' + labelText);
+            plus.addEventListener('click', () => {
+                blurFeedbackFields();
+                stepSlider(slider, 1);
+            });
+
+            control.appendChild(minus);
+            control.appendChild(slider);
+            control.appendChild(plus);
+
+            setSliderEnabled(slider, !slider.disabled);
+        }
+
+        function enhanceAllSliders() {
+            document.querySelectorAll('.rubric-slider, .live-slider').forEach(enhanceSlider);
+        }
+
+        document.addEventListener('DOMContentLoaded', enhanceAllSliders);
+
+        function sliderThumbSizePx(slider) {
+            const control = slider.closest('.slider-control');
+            const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+            const raw = control
+                ? parseFloat(getComputedStyle(control).getPropertyValue('--slider-thumb-size'))
+                : NaN;
+            return (isFinite(raw) && raw > 0 ? raw : 1) * rootSize;
+        }
+
+        function pointerIsOnThumb(slider, clientX) {
+            const rect = slider.getBoundingClientRect();
+            const min = parseFloat(slider.min || '0');
+            const max = parseFloat(slider.max || '100');
+            const value = parseFloat(slider.value) || 0;
+            const thumb = sliderThumbSizePx(slider);
+            const usable = Math.max(1, rect.width - thumb);
+            const ratio = max === min ? 0 : (value - min) / (max - min);
+            const thumbCenter = rect.left + thumb / 2 + ratio * usable;
+            // Un poco de margen para que el pulgar sea fácil de tomar.
+            return Math.abs(clientX - thumbCenter) <= (thumb / 2) + 10;
+        }
+
+        // Ignora el "salto" que provoca un toque rápido sobre la pista.
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target === document.getElementById('evalComments') ||
+                e.target === document.getElementById('liveComments')) return;
+            blurFeedbackFields();
+
+            const slider = e.target.closest &&
+                e.target.closest('input[type="range"].rubric-slider, input[type="range"].live-slider');
+            if (!slider || slider.disabled || e.pointerType === 'mouse') return;
+
+            sliderTouchInfo = {
+                slider,
+                value: slider.value,
+                x: e.clientX,
+                y: e.clientY,
+                lastX: e.clientX,
+                lastY: e.clientY,
+                onThumb: pointerIsOnThumb(slider, e.clientX)
+            };
+        }, true);
+
+        document.addEventListener('pointermove', (e) => {
+            if (!sliderTouchInfo) return;
+            sliderTouchInfo.lastX = e.clientX;
+            sliderTouchInfo.lastY = e.clientY;
+        }, true);
+
+        function finishSliderTouch() {
+            if (!sliderTouchInfo) return;
+            const info = sliderTouchInfo;
+            sliderTouchInfo = null;
+
+            const dx = Math.abs(info.lastX - info.x);
+            const dy = Math.abs(info.lastY - info.y);
+            const horizontalDrag = dx > SLIDER_TAP_THRESHOLD_PX && dx >= dy;
+            const verticalScroll = dy > SLIDER_TAP_THRESHOLD_PX && dy > dx;
+
+            // Se conserva el valor solo si el dedo empezó en el pulgar o si
+            // hubo un arrastre horizontal claro. Un roce vertical (scroll)
+            // o un toque sobre la pista se revierte.
+            const shouldRestore = verticalScroll || (!info.onThumb && !horizontalDrag);
+            if (shouldRestore) {
+                info.slider.value = info.value;
+                refreshSliderValue(info.slider);
+            }
+        }
+        document.addEventListener('pointerup', finishSliderTouch, true);
+        document.addEventListener('pointercancel', finishSliderTouch, true);
+
+        function backToRubric() {
+            blurFeedbackFields();
+            const target = (lastRubricSliderId && document.getElementById(lastRubricSliderId)) ||
+                document.getElementById('rubricContainer');
+            const content = document.querySelector('#evalModal .eval-rubric-content');
+            if (!target) return;
+
+            if (content && content.scrollHeight > content.clientHeight + 4) {
+                const contentRect = content.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
+                const top = content.scrollTop + (targetRect.top - contentRect.top) - 16;
+                content.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            if (lastRubricSliderId) {
+                const slider = document.getElementById(lastRubricSliderId);
+                if (slider && !slider.disabled) slider.focus({ preventScroll: true });
+            }
+        }
+
+        function backToLiveRubric() {
+            blurFeedbackFields();
+            const target = (lastLiveSliderId && document.getElementById(lastLiveSliderId)) ||
+                document.getElementById('liveEvaluationContainer');
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (lastLiveSliderId) {
+                const slider = document.getElementById(lastLiveSliderId);
+                if (slider && !slider.disabled && slider.offsetParent) slider.focus({ preventScroll: true });
+            }
+        }
+
 
         function updateFeedbackCounter() {
             const el = document.getElementById('evalComments');
@@ -1063,6 +1282,8 @@
         // --- Lógica para sumar la rúbrica automáticamente ---
         document.addEventListener('input', (e) => {
             if (e.target.classList.contains('rubric-slider')) {
+                // Recuerda el último rubro tocado para "Volver a la rúbrica".
+                lastRubricSliderId = e.target.id;
                 // Actualizar el número visual a la derecha del slider
                 const valId = e.target.id.replace('r_', 'val_');
                 const display = document.getElementById(valId);
@@ -1070,6 +1291,8 @@
 
                 // Calcular el total
                 updateTotalScore();
+            } else if (e.target.classList.contains('live-slider')) {
+                lastLiveSliderId = e.target.id;
             }
         });
 
@@ -1163,6 +1386,7 @@
             }
             currentAssignmentId = assignId;
             currentWorkId = workId;
+            lastRubricSliderId = null;
 
             const assignment = allAssignments.find(a => a.id === assignId);
             const isReadOnly = assignment && assignment.status === 'completed';
@@ -1223,6 +1447,7 @@
             const banner = document.getElementById('evalReadOnlyBanner');
             const btnBorrador = document.querySelector('#evalModal .btn-outline-primary');
             const btnSubmit = document.querySelector('#evalModal .btn-success');
+            const btnBackToRubric = document.getElementById('evalBackToRubricBtn');
             const rubricContainer = document.getElementById('rubricContainer');
 
             if (isReadOnly && evalData) {
@@ -1231,21 +1456,23 @@
                 document.getElementById('evalComments').value = evalData.comentarios || '';
                 updateFeedbackCounter();
 
-                document.querySelectorAll('#evalModal .rubric-slider').forEach(el => el.disabled = true);
+                document.querySelectorAll('#evalModal .rubric-slider').forEach(el => setSliderEnabled(el, false));
                 document.getElementById('evalComments').readOnly = true;
 
                 // El desglose por rubro no se guardó en evaluaciones anteriores.
                 if (rubricContainer) rubricContainer.style.display = 'none';
+                if (btnBackToRubric) btnBackToRubric.style.display = 'none';
 
                 if (btnBorrador) btnBorrador.style.display = 'none';
                 if (btnSubmit) btnSubmit.style.display = 'none';
             } else {
                 banner.classList.add('d-none');
 
-                document.querySelectorAll('#evalModal .rubric-slider').forEach(el => el.disabled = false);
+                document.querySelectorAll('#evalModal .rubric-slider').forEach(el => setSliderEnabled(el, true));
                 document.getElementById('evalComments').readOnly = false;
 
                 if (rubricContainer) rubricContainer.style.display = '';
+                if (btnBackToRubric) btnBackToRubric.style.display = '';
 
                 if (btnBorrador) btnBorrador.style.display = '';
                 if (btnSubmit) btnSubmit.style.display = '';
@@ -1255,6 +1482,9 @@
 
             // 7. MOSTRAR MODAL
             const modalElement = document.getElementById('evalModal');
+            const rubricContent = document.querySelector('#evalModal .eval-rubric-content');
+            if (rubricContent) rubricContent.scrollTop = 0;
+            if (modalElement) modalElement.scrollTop = 0;
             const myModal = bootstrap.Modal.getOrCreateInstance(modalElement);
             myModal.show();
         }
@@ -1434,6 +1664,7 @@
         function openLive(assignId, workId, title, modality) {
             currentLiveId = assignId;
             currentLiveWorkId = workId;
+            lastLiveSliderId = null;
 
             const assignment = allLiveAssignments.find(a => a.id === assignId);
             const isReadOnly = assignment && assignment.status === 'completed';
@@ -1463,6 +1694,7 @@
 
             const banner = document.getElementById('liveReadOnlyBanner');
             const btnSubmit = document.querySelector('#liveModal .btn-success');
+            const btnBackToLive = document.getElementById('liveBackToRubricBtn');
 
             if (isReadOnly && evalData) {
                 banner.classList.remove('d-none');
@@ -1487,17 +1719,19 @@
 
                 document.getElementById('liveComments').value = evalData.comments || '';
 
-                document.querySelectorAll('#liveForm .live-slider').forEach(el => el.disabled = true);
+                document.querySelectorAll('#liveForm .live-slider').forEach(el => setSliderEnabled(el, false));
                 document.querySelectorAll('#liveForm input[type="radio"]').forEach(el => el.disabled = true);
                 document.getElementById('liveComments').readOnly = true;
+                if (btnBackToLive) btnBackToLive.style.display = 'none';
 
                 if (btnSubmit) btnSubmit.style.display = 'none';
             } else {
                 banner.classList.add('d-none');
 
-                document.querySelectorAll('#liveForm .live-slider').forEach(el => el.disabled = false);
+                document.querySelectorAll('#liveForm .live-slider').forEach(el => setSliderEnabled(el, true));
                 document.querySelectorAll('#liveForm input[type="radio"]').forEach(el => el.disabled = false);
                 document.getElementById('liveComments').readOnly = false;
+                if (btnBackToLive) btnBackToLive.style.display = '';
 
                 if (btnSubmit) btnSubmit.style.display = '';
             }

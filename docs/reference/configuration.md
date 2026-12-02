@@ -18,8 +18,8 @@
 
 | Constante | Valor por defecto | Descripción |
 |---|---|---|
-| `BACKEND_VERSION` | `1.8.0` | Versión del backend; se devuelve en `getConfig` y el admin dashboard la muestra junto al título **Dashboard**. Actualizarla con cada despliegue de `Code.gs` |
-| `BACKEND_BUILD_DATE` | `2026-12-01` | Fecha de la versión del backend (solo informativa) |
+| `BACKEND_VERSION` | `1.9.0` | Versión del backend; se devuelve en `getConfig` y el admin dashboard la muestra junto al título **Dashboard**. Actualizarla con cada despliegue de `Code.gs` |
+| `BACKEND_BUILD_DATE` | `2026-12-02` | Fecha de la versión del backend (solo informativa) |
 | `FRONTEND_URL` | `https://congresolabiq.github.io/Sistema` | URL base del frontend (para enlaces en correos) |
 | `RESET_TOKEN_EXPIRY_HOURS` | `1` | Horas de validez del token de recuperación |
 | `ORAL_PRESENTATIONS_SHEET` | `oral_presentations` | Hoja de presentaciones de Fase 2 |

@@ -1,18 +1,48 @@
 # Cómo asignar evaluadores manualmente
 
-> **Probleplica:** Necesitas asignar un evaluador específico a un trabajo particular
-> **Solución:** Asignación manual desde el panel de administración
+> **Problema:** Necesitas decidir qué profesores reciben trabajos como evaluadores
+> **Solución:** Control de elegibilidad y asignación manual desde el panel de administración
 
 ---
 
-## Asignación manual individual
+## Controlar quién recibe asignaciones automáticas
 
 1. Inicia sesión como **administrador**
-2. Ve a la sección **"Trabajos pendientes"** en la barra lateral
-3. Localiza el trabajo en la tabla
-4. Haz clic en el botón **"Asignar"** en la fila correspondiente
-5. En el modal, selecciona un evaluador de la lista desplegable
-6. Confirma la asignación
+2. En el **Dashboard**, localiza la tarjeta **"Asignación de evaluadores"**
+3. Cada profesor muestra su carga de Fase 1 y Fase 2
+4. Usa el interruptor **"Recibe asignaciones"** para activar o desactivar a alguien
+
+Los evaluadores desactivados no se usan en las asignaciones automáticas, pero el
+administrador todavía puede asignarles un trabajo manualmente.
+
+---
+
+## Completar trabajos que no tienen 3 evaluadores
+
+Usa **"Completar Fase 1"** o **"Completar Fase 2"** en la misma tarjeta. El sistema
+solo agrega evaluadores a los trabajos que tienen menos de 3 y respeta conflictos de
+grupo y asesoría. Es la forma recomendada cuando un profesor se registró después de
+la asignación inicial.
+
+---
+
+## Redistribuir asignaciones pendientes
+
+Si varios profesores quedaron sin trabajo, usa **"Redistribuir Fase 1"** o
+**"Redistribuir Fase 2"**. El sistema:
+
+- Quita **solo** las asignaciones pendientes
+- Conserva intactas las evaluaciones ya completadas
+- Reparte de nuevo la carga entre los evaluadores activos
+
+---
+
+## Asignación manual de un trabajo
+
+1. En la tabla de trabajos, haz clic en **"Ver evaluadores"**
+2. Revisa quiénes están asignados y su estado
+3. En **"Asignar evaluador manualmente"**, elige un profesor y pulsa **"Asignar"**
+4. Para retirar a alguien pendiente, usa **"Quitar"** junto a su nombre
 
 El trabajo cambia automáticamente a estado `under_review`.
 
@@ -28,33 +58,8 @@ El sistema valida automáticamente que el evaluador:
 
 ---
 
-## Asignación automática masiva
-
-Si prefieres asignar **todos los trabajos pendientes** de una sola vez:
-
-```
-Dashboard → Trabajos pendientes → "Asignar todos automáticamente"
-```
-
-El sistema distribuirá equitativamente la carga entre todos los evaluadores disponibles, respetando las reglas de conflicto.
-
----
-
-## Verificar asignaciones
-
-Para ver todas las asignaciones activas:
-
-1. Ve a la sección **"Asignaciones"**
-2. La tabla muestra:
-   - Trabajo, estudiante y evaluador
-   - Estado (assigned/completed)
-   - Fecha de asignación
-   - Puntuación (si ya fue evaluado)
-
----
-
 ## Notas importantes
 
 - Cada trabajo necesita **3 evaluadores** como mínimo
 - Los evaluadores solo ven trabajos que les fueron asignados
-- Las asignaciones no se pueden deshacer desde la interfaz (contacta al administrador de sheets si es necesario)
+- No se puede quitar una asignación que ya fue evaluada (completada)
