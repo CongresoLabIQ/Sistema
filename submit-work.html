@@ -183,12 +183,19 @@
                         </div>
                     </div>
 
-                    <!-- Correo del profesor (común a ambos modos) -->
+                    <!-- Correos de notificaci?n (com?n a ambos modos) -->
                     <div class="mb-4">
                         <label for="professorEmail" class="form-label fw-bold">Correo del profesor *</label>
                         <input type="email" class="form-control form-control-lg" id="professorEmail" required
                             placeholder="Ej: profesor@unam.mx">
-                        <div class="form-text">Recibirá una notificación con los datos del trabajo y el enlace al PDF.</div>
+                        <div class="form-text">Recibir? una notificaci?n con los datos del trabajo y el enlace al PDF.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="advisorEmails" class="form-label fw-bold">Correos de asesores (para notificaci?n)</label>
+                        <textarea class="form-control" id="advisorEmails" rows="2"
+                            placeholder="Ej: asesor1@unam.mx, asesor2@unam.mx"></textarea>
+                        <div class="form-text">Opcional. Separa varios correos con coma, espacio o salto de l?nea. Cada asesor recibir? la misma notificaci?n del registro.</div>
                     </div>
 
                     <!-- ========== COMÚN A AMBOS MODOS ========== -->
@@ -515,6 +522,7 @@
                     asesores: isEncuentroIQ ? asesores.join(', ') : '',
                     professor_cargo,
                     professor_email: document.getElementById('professorEmail').value.trim(),
+                    advisor_emails: document.getElementById('advisorEmails').value.trim(),
                     team_members: members.join(', ')
                 };
 

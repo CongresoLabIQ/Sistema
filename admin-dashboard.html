@@ -345,6 +345,7 @@
                     <div class="card mb-3 border-0 shadow-sm">
                         <div class="card-body p-4">
                             <h5 class="fw-bold mb-3">Horarios y comunicación del evento</h5>
+                            <p class="text-muted small mb-3">Las ponencias se programan en <strong>bloques de 3 presentaciones</strong> (1 hora por bloque, 20 minutos por presentación) para asegurar la asistencia de los alumnos. Con poca participación pueden resultar 2 bloques por auditorio.</p>
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
                                 <button class="btn btn-primary fw-bold" onclick="assignSchedules(this)">Asignar horarios</button>
                                 <button class="btn btn-outline-primary fw-bold" onclick="enviarRecordatorioParticipantes(this)">Enviar recordatorio a participantes</button>
@@ -1057,19 +1058,31 @@
             if (!body) return;
             const oralWorks = allWorks.filter(w => w.status === 'accepted_oral');
 
-            // Modo Encuentro: una sola sede y sin horarios (el reparto se hace en otra plataforma).
+            // Modo Encuentro: una sola sede, horarios por bloques de 3 (1 hora por bloque).
             if (isEncuentroMode) {
-                if (head) head.innerHTML = '<tr><th>Auditorio (sede única)</th></tr>';
-                body.innerHTML = oralWorks.length
-                    ? oralWorks.map(w => `
-                        <tr>
+                if (head) head.innerHTML = '<tr><th style="width:110px;">Hora</th><th style="width:110px;">Bloque</th><th>Auditorio (sede ?nica)</th></tr>';
+                if (!oralWorks.length) {
+                    body.innerHTML = '<tr><td colspan="3" class="text-muted p-4">No hay ponencias dictaminadas a?n.</td></tr>';
+                    return;
+                }
+                const ordenadas = oralWorks.slice().sort((a, b) => String(a.horario || '').localeCompare(String(b.horario || '')) || String(a.short_id || '').localeCompare(String(b.short_id || '')));
+                body.innerHTML = ordenadas.map((w, idx) => {
+                    const hora = w.horario || 'Por asignar';
+                    const tieneHora = hora && hora !== 'Por asignar';
+                    const bloque = tieneHora ? (Math.floor(idx / 3) + 1) : '-';
+                    const inicioBloque = idx % 3 === 0;
+                    const sep = inicioBloque && idx > 0 ? ' style="border-top:3px solid #003D79;"' : '';
+                    return `
+                        <tr${sep}>
+                            <td class="fw-bold bg-light">${hora}</td>
+                            <td>${tieneHora ? `<span class="badge bg-primary">Bloque ${bloque}</span>` : '<span class="text-muted">-</span>'}</td>
                             <td class="text-start">
                                 <span class="badge bg-primary mb-1">${w.short_id || ''}</span>
                                 <small class="fw-bold d-block schedule-title">${w.title}</small>
                                 <small class="text-muted">${w.student_name || w.semester || ''}</small>
                             </td>
-                        </tr>`).join('')
-                    : '<tr><td class="text-muted p-4">No hay ponencias dictaminadas aún.</td></tr>';
+                        </tr>`;
+                }).join('');
                 return;
             }
 
@@ -1981,14 +1994,14 @@
         }
 
         async function assignSchedules(btn) {
-            if (!confirm('¿Asignar horarios a todos los trabajos aceptados?\n\nLas ponencias se distribuyen en bloques y los carteles quedan en la sesión de carteles. Se conservan los horarios ya asignados.')) return;
+            if (!confirm('¿Asignar horarios a todos los trabajos aceptados?\n\nLas ponencias se organizan en bloques de 3 presentaciones (1 hora por bloque, 20 min cada una). Los carteles quedan en la sesión de carteles. Los horarios de ponencias se reasignan para formar los bloques.')) return;
             progressModal.show();
             document.getElementById('progressMessage').innerText = 'Asignando horarios...';
             try {
                 const res = await window.apiClient.assignSchedules();
                 progressModal.hide();
                 if (res.success) {
-                    showToast(`Horarios asignados: ${res.orales} ponencias en ${res.auditorio} y ${res.carteles} carteles.`, 'success');
+                    showToast(`Horarios asignados: ${res.orales} ponencias (${res.bloques || Math.ceil((res.orales||0)/3)} bloque(s) de 1 h) en ${res.auditorio} y ${res.carteles} carteles.`, 'success');
                     loadAdminDashboard();
                     renderGeneralSchedule();
                 } else {
@@ -2006,6 +2019,7 @@
                 const res = await window.apiClient.notifyEventReminder();
                 if (res.success) {
                     let msg = `Recordatorios enviados: ${res.count}.`;
+                    if (res.advisorsCount) msg += ` Asesores notificados: ${res.advisorsCount}.`;
                     if (res.skipped) msg += ` Sin correo registrado: ${res.skipped}.`;
                     if (res.errores && res.errores.length) msg += ` Errores: ${res.errores.length}.`;
                     showToast(msg, res.errores && res.errores.length ? 'warning' : 'success');
@@ -2045,7 +2059,11 @@
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Notificando...';
             try {
                 const res = await window.apiClient.notifyFinalResults();
-                if (res.success) showToast(`Listo. Se enviaron ${res.count} correos de dictamen.`, 'success');
+                if (res.success) {
+                    let msg = `Listo. Se enviaron ${res.count} correos de dictamen.`;
+                    if (res.advisorsCount) msg += ` Asesores notificados: ${res.advisorsCount}.`;
+                    showToast(msg, 'success');
+                }
                 else showToast('Error: ' + (res.error || 'No se pudieron notificar los resultados'), 'error');
             } catch (e) { showToast('Error: ' + e.message, 'error'); }
             finally { btn.disabled = false; btn.innerHTML = original; }

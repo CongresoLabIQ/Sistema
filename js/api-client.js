@@ -63,6 +63,7 @@ const apiClient = {
                 asesores: workData.asesores,
                 professor_cargo: workData.professor_cargo,
                 professor_email: workData.professor_email,
+                advisor_emails: workData.advisor_emails,
                 team_members: workData.team_members,
                 modality: "Pendiente",
                 fileName: file.name,
