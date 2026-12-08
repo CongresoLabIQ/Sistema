@@ -7,8 +7,8 @@ const RESET_TOKEN_EXPIRY_HOURS = 1;
 // --- Versión del backend ---
 // Actualizar junto con CHANGELOG.md cada vez que se despliegue Code.gs.
 // El admin dashboard la muestra para confirmar qué versión está activa.
-const BACKEND_VERSION = '1.9.0';
-const BACKEND_BUILD_DATE = '2026-12-02';
+const BACKEND_VERSION = '1.10.0';
+const BACKEND_BUILD_DATE = '2026-05-07';
 
 // --- Fase 2: presentaciones orales (hoja propia) ---
 const ORAL_PRESENTATIONS_SHEET = 'oral_presentations';
@@ -28,6 +28,8 @@ const CARTEL_LUGAR = 'Área de Carteles';
 const CARTEL_HORARIO = 'Sesión Carteles';
 const HORA_INICIO = 10;
 const MIN_POR_TURNO = 20;
+const PRESENTACIONES_POR_BLOQUE = 3;
+const MIN_POR_BLOQUE = 60;
 
 // --- FUNCIONES DE ENTRADA (GET) ---
 
@@ -723,9 +725,8 @@ function doPost(e) {
         if (h.indexOf('grupo') > -1) row[h.indexOf('grupo')] = data.group;
         if (h.indexOf('profesor_cargo') > -1) row[h.indexOf('profesor_cargo')] = data.professor_cargo;
         if (h.indexOf('profesor_email') > -1) row[h.indexOf('profesor_email')] = data.professor_email || '';
-        if (h.indexOf('facultad') > -1) row[h.indexOf('facultad')] = data.facultad || '';
-        if (h.indexOf('project_type') > -1) row[h.indexOf('project_type')] = data.project_type || '';
-        if (h.indexOf('asesores') > -1) row[h.indexOf('asesores')] = data.asesores || '';
+        if (h.indexOf('advisor_emails') > -1) row[h.indexOf('advisor_emails')] = data.advisor_emails || '';
+        if (h.indexOf('correos_asesores') > -1) row[h.indexOf('correos_asesores')] = data.advisor_emails || '';
         if (h.indexOf('facultad') > -1) row[h.indexOf('facultad')] = data.facultad || '';
         if (h.indexOf('project_type') > -1) row[h.indexOf('project_type')] = data.project_type || '';
         if (h.indexOf('asesores') > -1) row[h.indexOf('asesores')] = data.asesores || '';
@@ -736,13 +737,13 @@ function doPost(e) {
         if (lockAcquired) lock.releaseLock();
       }
 
-      // Notificar al profesor/asesor indicado en el formulario.
+      // Notificar al profesor y asesores indicados en el formulario.
       const profesorEmail = String(data.professor_email || '').trim();
-      if (profesorEmail) {
+      const advisorEmails = String(data.advisor_emails || '').trim();
+      if (profesorEmail || advisorEmails) {
         try {
           const student = getSheetData(db, 'users').find(u => u.id === data.student_id) || {};
-          notificarProfesorEnvioTrabajo({
-            profesorEmail: profesorEmail,
+          const infoNotif = {
             shortId: sId,
             title: data.title,
             abstract: data.abstract,
@@ -750,16 +751,22 @@ function doPost(e) {
             group: data.group,
             facultad: data.facultad,
             projectType: data.project_type,
-            professor: data.professor_cargo,
+            professor: data.profesor_cargo,
             advisors: data.asesores,
             teamMembers: data.team_members,
             studentName: student.name,
             studentEmail: student.email,
             fileUrl: fileUrl,
             submittedAt: new Date()
-          });
+          };
+          if (profesorEmail) {
+            notificarProfesorEnvioTrabajo(Object.assign({ profesorEmail: profesorEmail }, infoNotif));
+          }
+          if (advisorEmails) {
+            notificarAsesoresEnvioTrabajo(Object.assign({ advisorEmails: advisorEmails }, infoNotif));
+          }
         } catch (e) {
-          // La notificación no debe impedir que el trabajo quede registrado.
+          // La notificaci?n no debe impedir que el trabajo quede registrado.
         }
       }
 
@@ -1284,6 +1291,7 @@ function doPost(e) {
         'rejected': 'No seleccionado'
       };
       let sent = 0;
+      let sentAdvisors = 0;
       works.forEach(w => {
         if (!statusLabel[w.status]) return;
         const student = users.find(u => u.id === w.student_id);
@@ -1293,12 +1301,14 @@ function doPost(e) {
           '\nLugar: ' + lugarDeTrabajo_(w) +
           '\nHora: ' + (hora || 'N/A') +
           '\n\nRetroalimentación:\n' + (w.feedback || 'N/A');
+        const asunto = 'Resultado Congreso LABIQ';
         try {
-          MailApp.sendEmail(student.email, 'Resultado Congreso LABIQ', msg);
+          MailApp.sendEmail(student.email, asunto, msg);
           sent++;
         } catch (e) { Logger.log('notifyFinalResults: ' + e.message); }
+        try { const r = notificarAsesoresDictamen_(w, asunto, msg, '', student.email); if (r && r.sent) sentAdvisors += r.sent; } catch (e) { Logger.log('notifyFinalResults advisors: ' + e.message); }
       });
-      result = { success: true, count: sent };
+      result = { success: true, count: sent, advisorsCount: sentAdvisors };
     }
 
     else if (data.action === 'notifyEventReminder') {
@@ -1314,7 +1324,7 @@ function doPost(e) {
       const avisoDeadline = deadline
         ? 'La fecha límite para subir la presentación es el ' + escapeHtml_(formatearFechaLimite(deadline)) + '.'
         : '';
-      let sent = 0, skipped = 0;
+      let sent = 0, skipped = 0, sentAdvisors = 0;
       const errores = [];
       works.forEach(w => {
         if (!modalidad[w.status]) return;
@@ -1337,18 +1347,24 @@ function doPost(e) {
           + avisoPresentacion
           + '<p>Consulte los detalles en <a href="' + escapeHtml_(FRONTEND_URL) + '">la página del evento</a>.</p>'
           + '<p>Atentamente,<br><strong>Comité Organizador — Congreso LABIQ</strong></p></div></div>';
+        const asuntoRecordatorio = 'Recordatorio: Congreso LABIQ — ' + fechaEvento;
         try {
           MailApp.sendEmail({
             to: student.email,
-            subject: 'Recordatorio: Congreso LABIQ — ' + fechaEvento,
+            subject: asuntoRecordatorio,
             htmlBody: htmlBody
           });
           sent++;
         } catch (e) {
           errores.push({ work_id: w.id, email: student.email, error: e.message });
         }
+        try {
+          const plain = 'Recordatorio Congreso LABIQ\nTrabajo: ' + (w.title || '') + '\nLugar: ' + lugarDeTrabajo_(w) + '\nHora: ' + (String(w.horario || '').replace(/^'/, '') || 'Por confirmar');
+          const r = notificarAsesoresDictamen_(w, asuntoRecordatorio, plain, htmlBody, student.email);
+          sentAdvisors += (r && r.sent) ? r.sent : 0;
+        } catch (e) { }
       });
-      result = { success: true, count: sent, skipped: skipped, errores: errores };
+      result = { success: true, count: sent, skipped: skipped, errores: errores, advisorsCount: sentAdvisors };
     }
 
     else if (data.action === 'notifyAgendaCorrection') {
@@ -1412,25 +1428,14 @@ function doPost(e) {
       let oralesAsignados = 0;
 
       if (leerClaveConfig('encuentroiq_mode', '0') === '1') {
-        // Modo Encuentro: auditorio único, conservando horarios válidos y sin empalmes.
+        // Modo Encuentro: auditorio unico, bloques de 3 presentaciones (1 hora por bloque).
         const orden = { FQ: 0, FC: 1, FZ: 2 };
         orales.sort((a, b) =>
           ((orden[facultadKey(a.facultad)] === undefined ? 99 : orden[facultadKey(a.facultad)]) -
            (orden[facultadKey(b.facultad)] === undefined ? 99 : orden[facultadKey(b.facultad)])) ||
           String(a.short_id || '').localeCompare(String(b.short_id || '')));
-        const ocupados = {};
-        let cursor = 0;
-        const siguienteLibre = () => {
-          while (ocupados[slotHora(cursor)]) cursor++;
-          const t = slotHora(cursor);
-          ocupados[t] = true;
-          cursor++;
-          return t;
-        };
-        orales.forEach(w => {
-          let hora = normalizarHora(w.horario);
-          if (!hora || ocupados[hora]) hora = siguienteLibre();
-          else ocupados[hora] = true;
+        orales.forEach((w, idx) => {
+          const hora = slotHora(idx);
           const r = rowIndexById[String(w.id)];
           wSheet.getRange(r, audIdx + 1).setValue(AUDITORIO_UNICO);
           wSheet.getRange(r, horIdx + 1).setNumberFormat('@').setValue(hora);
@@ -1460,7 +1465,7 @@ function doPost(e) {
         carteles++;
       });
       SpreadsheetApp.flush();
-      result = { success: true, orales: oralesAsignados, carteles: carteles, auditorio: AUDITORIO_UNICO };
+      result = { success: true, orales: oralesAsignados, carteles: carteles, auditorio: AUDITORIO_UNICO, bloques: Math.ceil(oralesAsignados / PRESENTACIONES_POR_BLOQUE) };
     }
 
     else if (data.action === 'importFesZaragoza') {
@@ -1984,8 +1989,19 @@ function aplicarDictamenBackend(db, decisiones) {
     });
   });
 
-  // En Encuentro solo hay una sede y el reparto de horarios se hace en otra plataforma: no se asignan sala ni hora.
-  if (!isEncuentro) {
+  // Asignar horarios por bloques de 3 presentaciones (1 hora por bloque).
+  if (isEncuentro) {
+    const orales = detalles.filter(d => d.status === 'accepted_oral')
+      .sort((a, b) => String((a.work && a.work.short_id) || '').localeCompare(String((b.work && b.work.short_id) || '')));
+    orales.forEach((d, idx) => {
+      d.auditorio = AUDITORIO_UNICO;
+      d.horario = slotHora(idx);
+    });
+    detalles.filter(d => d.status === 'accepted_poster').forEach(d => {
+      d.auditorio = CARTEL_LUGAR;
+      d.horario = CARTEL_HORARIO;
+    });
+  } else {
     asignarSalasFESZ(detalles.filter(d => d.status === 'accepted_oral'));
   }
 
@@ -2053,6 +2069,7 @@ function aplicarDictamenBackend(db, decisiones) {
               + `</div>`;
           }
           MailApp.sendEmail({ to: student.email, subject: asunto, body: msg, htmlBody: html });
+          try { notificarAsesoresDictamen_(d.work, asunto, msg, html, student.email); } catch (e) {}
         } else {
           const etiqueta = d.status === 'accepted_oral' ? 'ACEPTADO - Ponencia Oral'
             : d.status === 'accepted_poster' ? 'ACEPTADO - Cartel' : 'NO ACEPTADO';
@@ -2060,7 +2077,9 @@ function aplicarDictamenBackend(db, decisiones) {
           if (d.auditorio) msg += `Lugar: ${d.auditorio}\n`;
           if (d.horario) msg += `Hora: ${d.horario}\n`;
           msg += `\nRetroalimentación:\n${d.feedback}`;
-          MailApp.sendEmail(student.email, "Resultado Congreso LABIQ", msg);
+          const asuntoDict = "Resultado Congreso LABIQ";
+          MailApp.sendEmail(student.email, asuntoDict, msg);
+          try { notificarAsesoresDictamen_(d.work, asuntoDict, msg, '', student.email); } catch (e) {}
         }
       } catch (e) { }
     }
@@ -2127,6 +2146,94 @@ function notificarProfesorEnvioTrabajo(info) {
   });
 }
 
+
+function parsearCorreos_(value) {
+  const raw = String(value == null ? '' : value);
+  const parts = raw.split(/[;,\n\r\s]+/);
+  const vistos = {};
+  const out = [];
+  parts.forEach(p => {
+    const email = String(p || '').trim().toLowerCase();
+    if (!email) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    if (vistos[email]) return;
+    vistos[email] = true;
+    out.push(email);
+  });
+  return out;
+}
+
+function correosAsesoresDeTrabajo_(work) {
+  const directos = parsearCorreos_(work && (work.advisor_emails || work.correos_asesores || work.advisor_email));
+  if (directos.length) return directos;
+  // Compatibilidad: intenta extraer correos si fueron capturados en campos de texto.
+  const texto = [work && work.asesores, work && work.profesor_cargo, work && work.profesor_email].filter(Boolean).join(' ');
+  return parsearCorreos_(texto);
+}
+
+function notificarAsesoresEnvioTrabajo(info) {
+  const correos = parsearCorreos_(info.advisorEmails).filter(e => e !== String(info.studentEmail || '').trim().toLowerCase());
+  if (!correos.length) return { sent: 0, skipped: 0 };
+  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const valor = (v) => { const s = String(v == null ? '' : v).trim(); return s || 'No indicado'; };
+  const fecha = Utilities.formatDate(info.submittedAt || new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+  const campos = [
+    ['ID del trabajo', valor(info.shortId)],
+    ['Titulo', valor(info.title)],
+    ['Semestre', valor(info.semester)],
+    ['Grupo', valor(info.group)],
+    ['Facultad', valor(info.facultad)],
+    ['Tipo de proyecto', valor(info.projectType)],
+    ['Profesor a cargo', valor(info.professor)],
+    ['Asesores', valor(info.advisors)],
+    ['Integrantes del equipo', valor(info.teamMembers)],
+    ['Registrado por', valor(info.studentName)],
+    ['Correo del estudiante', valor(info.studentEmail)],
+    ['Fecha de envio', fecha]
+  ];
+  const texto = campos.map(([k, v]) => `${k}: ${v}`).join('\n');
+  const filas = campos.map(([k, v]) => `<tr><th style="text-align:left;padding:6px 10px;background:#f2f4f7;">${esc(k)}</th><td style="padding:6px 10px;">${esc(v)}</td></tr>`).join('');
+  let sent = 0;
+  correos.forEach(email => {
+    const body = `Estimado/a asesor(a):\n\n`
+      + `Se ha registrado un nuevo trabajo en el Congreso Estudiantil de Laboratorios de Ingenieria Quimica (Congreso LABIQ) en el que apareces como asesor(a).\n\n`
+      + `Datos del trabajo:\n${texto}\n\n`
+      + `Puedes ver el trabajo (PDF) en: ${valor(info.fileUrl)}\n\n`
+      + `Portal del Congreso: ${FRONTEND_URL}\n\n`
+      + `Atentamente,\nSistema Congreso LABIQ`;
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;line-height:1.5;">`
+      + `<p>Estimado/a <strong>asesor(a)</strong>:</p>`
+      + `<p>Se ha registrado un nuevo trabajo en el <strong>Congreso Estudiantil de Laboratorios de Ingenieria Quimica</strong> (Congreso LABIQ) en el que apareces como asesor(a).</p>`
+      + `<table style="border-collapse:collapse;width:100%;border:1px solid #d0d5dd;">${filas}</table>`
+      + `<p><strong>Ver trabajo (PDF):</strong> <a href="${esc(valor(info.fileUrl))}">${esc(valor(info.fileUrl))}</a></p>`
+      + `<p><strong>Portal del Congreso:</strong> <a href="${esc(FRONTEND_URL)}">${esc(FRONTEND_URL)}</a></p>`
+      + `<p>Atentamente,<br><strong>Sistema Congreso LABIQ</strong></p>`
+      + `</div>`;
+    try {
+      MailApp.sendEmail({ to: email, subject: `Nuevo trabajo registrado - Congreso LABIQ - ID ${valor(info.shortId)}`, body: body, htmlBody: html });
+      sent++;
+    } catch (e) { }
+  });
+  return { sent: sent, total: correos.length };
+}
+
+function notificarAsesoresDictamen_(work, asunto, body, htmlBody, studentEmail) {
+  const correos = correosAsesoresDeTrabajo_(work).filter(e => e !== String(studentEmail || '').trim().toLowerCase());
+  if (!correos.length) return { sent: 0 };
+  const extraTxt = '\n\n---\nCopia informativa para asesor(a) del trabajo "' + String(work.title || '') + '" (ID ' + String(work.short_id || '') + ').';
+  const extraHtml = '<hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">'
+    + '<p style="font-size:12px;color:#555;">Copia informativa para asesor(a) del trabajo <strong>' + escapeHtml_(work.title || '') + '</strong> (ID <strong>' + escapeHtml_(work.short_id || '') + '</strong>).</p>';
+  let sent = 0;
+  correos.forEach(email => {
+    try {
+      const payload = { to: email, subject: asunto, body: String(body || '') + extraTxt };
+      if (htmlBody) payload.htmlBody = String(htmlBody).replace(/<\/div>\s*$/i, extraHtml + '</div>');
+      MailApp.sendEmail(payload);
+      sent++;
+    } catch (e) { }
+  });
+  return { sent: sent, total: correos.length };
+}
 // ============================================================
 // NOTIFICACIÓN A EVALUADORES DE SUS TRABAJOS ASIGNADOS (FASE 1)
 // ============================================================
@@ -2312,8 +2419,13 @@ function presentacionDeadlinePasada() {
 // ============================================================
 
 function slotHora(index) {
-  const total = index * MIN_POR_TURNO;
-  return (HORA_INICIO + Math.floor(total / 60)) + ':' + String(total % 60).padStart(2, '0');
+  // Bloques de 3 presentaciones, 1 hora por bloque (20 min por presentacion).
+  const bloque = Math.floor(index / PRESENTACIONES_POR_BLOQUE);
+  const pos = index % PRESENTACIONES_POR_BLOQUE;
+  const total = (bloque * MIN_POR_BLOQUE) + (pos * MIN_POR_TURNO);
+  const hh = HORA_INICIO + Math.floor(total / 60);
+  const mm = total % 60;
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 
 function normalizarHora(v) {
