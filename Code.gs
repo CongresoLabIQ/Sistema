@@ -978,17 +978,17 @@ function doPost(e) {
           }
         });
         const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.65;max-width:640px;">'
-          + '<h2 style="color:#003D79;margin-bottom:8px;">Agenda de evaluaci?n</h2>'
+          + '<h2 style="color:#003D79;margin-bottom:8px;">Agenda de evaluación</h2>'
           + '<p>Estimado(a) Prof. <strong>' + nombreEv + '</strong>:</p>'
           + '<p><strong>Fecha del evento:</strong> ' + fechaEvento + '</p>'
           + '<table border="1" style="border-collapse:collapse;width:100%;font-size:14px;">'
           + '<tr style="background:#0d6efd;color:white;"><th style="padding:8px;text-align:left;">Bloque</th><th style="padding:8px;text-align:left;">Lugar</th><th style="padding:8px;text-align:left;">Trabajo</th></tr>'
           + filas
           + '</table>'
-          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programaci?n para conocer los horarios concretos en caso de un cambio.</p>'
-          + '<p>Atentamente,<br><strong>Comit? Organizador ? Congreso LABIQ</strong></p>'
+          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programación para conocer los horarios concretos en caso de un cambio.</p>'
+          + '<p>Atentamente,<br><strong>Comité Organizador — Congreso LABIQ</strong></p>'
           + '</div>';
-        try { MailApp.sendEmail({ to: ev.email, subject: "Agenda de evaluaci?n - Congreso LABIQ", htmlBody: html }); } catch(e) {}
+        try { MailApp.sendEmail({ to: ev.email, subject: "Agenda de evaluación - Congreso LABIQ", htmlBody: html }); } catch(e) {}
       });
       result = { success: true };
     }
@@ -1411,17 +1411,17 @@ function doPost(e) {
           }
         });
         const htmlBody = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.65;max-width:640px;">'
-          + '<h1 style="font-size:20px;color:#003D79;">Fe de erratas: agenda de evaluaci?n</h1>'
+          + '<h1 style="font-size:20px;color:#003D79;">Fe de erratas: agenda de evaluación</h1>'
           + '<p>Estimadas profesoras y profesores evaluadores:</p>'
           + '<p>Les escribimos para confirmar los lugares y horarios correctos de las presentaciones del evento (<strong>' + fechaEvento + '</strong>).</p>'
           + '<table border="1" style="border-collapse:collapse;width:100%;font-size:14px;"><tr style="background:#0d6efd;color:#fff;"><th style="padding:8px;">Bloque</th><th style="padding:8px;">Lugar</th><th style="padding:8px;">Trabajo</th></tr>' + filas + '</table>'
-          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programaci?n para conocer los horarios concretos en caso de un cambio.</p>'
+          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programación para conocer los horarios concretos en caso de un cambio.</p>'
           + (contacto ? '<p>Dudas: ' + escapeHtml_(contacto) + '</p>' : '')
-          + '<p>Atentamente,<br><strong>Comit? Organizador ? Congreso LABIQ</strong></p></div>';
+          + '<p>Atentamente,<br><strong>Comité Organizador — Congreso LABIQ</strong></p></div>';
         try {
           MailApp.sendEmail({
             to: ev.email,
-            subject: 'Fe de erratas: agenda de evaluaci?n - Congreso LABIQ',
+            subject: 'Fe de erratas: agenda de evaluación - Congreso LABIQ',
             htmlBody: htmlBody
           });
           sent++;
