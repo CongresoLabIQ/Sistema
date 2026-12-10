@@ -7,8 +7,8 @@ const RESET_TOKEN_EXPIRY_HOURS = 1;
 // --- Versión del backend ---
 // Actualizar junto con CHANGELOG.md cada vez que se despliegue Code.gs.
 // El admin dashboard la muestra para confirmar qué versión está activa.
-const BACKEND_VERSION = '1.10.0';
-const BACKEND_BUILD_DATE = '2026-05-07';
+const BACKEND_VERSION = '1.11.0';
+const BACKEND_BUILD_DATE = '2026-12-10';
 
 // --- Fase 2: presentaciones orales (hoja propia) ---
 const ORAL_PRESENTATIONS_SHEET = 'oral_presentations';
@@ -965,14 +965,30 @@ function doPost(e) {
       users.filter(u => u.user_type === 'evaluator').forEach(ev => {
         const tasks = liveAssigns.filter(a => a.evaluator_id === ev.id);
         if (tasks.length === 0) return;
-        const fechaEvento = obtenerFechaEvento();
-        let html = `<h2>Agenda para Prof. ${ev.name}</h2><p><strong>Fecha del evento:</strong> ${fechaEvento}</p><table border="1" style="border-collapse:collapse; width:100%;"><tr style="background:#0d6efd; color:white;"><th>Hora</th><th>Lugar</th><th>Trabajo</th></tr>`;
+        const fechaEvento = escapeHtml_(obtenerFechaEvento());
+        const nombreEv = escapeHtml_(ev.name || 'evaluador(a)');
+        let filas = '';
         tasks.forEach(t => {
           const w = works.find(work => work.id === t.work_id);
-          if (w) html += `<tr><td>${w.horario || 'N/A'}</td><td>${w.auditorio || 'Carteles'}</td><td><b>${w.short_id}</b> - ${w.title}</td></tr>`;
+          if (w) {
+            const bloque = escapeHtml_(bloqueDeHorario_(w.horario));
+            const lugar = escapeHtml_(w.auditorio || 'Carteles');
+            const trabajo = '<b>' + escapeHtml_(w.short_id || '') + '</b> - ' + escapeHtml_(w.title || '');
+            filas += '<tr><td style="padding:8px;">' + bloque + '</td><td style="padding:8px;">' + lugar + '</td><td style="padding:8px;">' + trabajo + '</td></tr>';
+          }
         });
-        html += `</table>`;
-        try { MailApp.sendEmail({ to: ev.email, subject: "Agenda de Evaluación - Congreso LABIQ", htmlBody: html }); } catch(e) {}
+        const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.65;max-width:640px;">'
+          + '<h2 style="color:#003D79;margin-bottom:8px;">Agenda de evaluaci?n</h2>'
+          + '<p>Estimado(a) Prof. <strong>' + nombreEv + '</strong>:</p>'
+          + '<p><strong>Fecha del evento:</strong> ' + fechaEvento + '</p>'
+          + '<table border="1" style="border-collapse:collapse;width:100%;font-size:14px;">'
+          + '<tr style="background:#0d6efd;color:white;"><th style="padding:8px;text-align:left;">Bloque</th><th style="padding:8px;text-align:left;">Lugar</th><th style="padding:8px;text-align:left;">Trabajo</th></tr>'
+          + filas
+          + '</table>'
+          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programaci?n para conocer los horarios concretos en caso de un cambio.</p>'
+          + '<p>Atentamente,<br><strong>Comit? Organizador ? Congreso LABIQ</strong></p>'
+          + '</div>';
+        try { MailApp.sendEmail({ to: ev.email, subject: "Agenda de evaluaci?n - Congreso LABIQ", htmlBody: html }); } catch(e) {}
       });
       result = { success: true };
     }
@@ -1388,22 +1404,24 @@ function doPost(e) {
         tareas.forEach(t => {
           const w = works.find(x => x.id === t.work_id);
           if (w) {
-            filas += '<tr><td>' + escapeHtml_(String(w.horario || '').replace(/^'/, '') || 'N/A') + '</td>'
-              + '<td>' + escapeHtml_(lugarDeTrabajo_(w)) + '</td>'
-              + '<td><b>' + escapeHtml_(w.short_id) + '</b> — ' + escapeHtml_(w.title) + '</td></tr>';
+            const bloque = escapeHtml_(bloqueDeHorario_(w.horario));
+            filas += '<tr><td style="padding:8px;">' + bloque + '</td>'
+              + '<td style="padding:8px;">' + escapeHtml_(lugarDeTrabajo_(w)) + '</td>'
+              + '<td style="padding:8px;"><b>' + escapeHtml_(w.short_id) + '</b> - ' + escapeHtml_(w.title) + '</td></tr>';
           }
         });
         const htmlBody = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.65;max-width:640px;">'
-          + '<h1 style="font-size:20px;color:#003D79;">Fe de erratas: agenda de evaluación</h1>'
+          + '<h1 style="font-size:20px;color:#003D79;">Fe de erratas: agenda de evaluaci?n</h1>'
           + '<p>Estimadas profesoras y profesores evaluadores:</p>'
           + '<p>Les escribimos para confirmar los lugares y horarios correctos de las presentaciones del evento (<strong>' + fechaEvento + '</strong>).</p>'
-          + '<table border="1" style="border-collapse:collapse;width:100%;"><tr style="background:#0d6efd;color:#fff;"><th>Hora</th><th>Lugar</th><th>Trabajo</th></tr>' + filas + '</table>'
+          + '<table border="1" style="border-collapse:collapse;width:100%;font-size:14px;"><tr style="background:#0d6efd;color:#fff;"><th style="padding:8px;">Bloque</th><th style="padding:8px;">Lugar</th><th style="padding:8px;">Trabajo</th></tr>' + filas + '</table>'
+          + '<p style="margin-top:16px;"><strong>Nota:</strong> Por favor mantente pendiente de la programaci?n para conocer los horarios concretos en caso de un cambio.</p>'
           + (contacto ? '<p>Dudas: ' + escapeHtml_(contacto) + '</p>' : '')
-          + '<p>Atentamente,<br><strong>Comité Organizador — Congreso LABIQ</strong></p></div>';
+          + '<p>Atentamente,<br><strong>Comit? Organizador ? Congreso LABIQ</strong></p></div>';
         try {
           MailApp.sendEmail({
             to: ev.email,
-            subject: 'Fe de erratas: agenda de evaluación — Congreso LABIQ',
+            subject: 'Fe de erratas: agenda de evaluaci?n - Congreso LABIQ',
             htmlBody: htmlBody
           });
           sent++;
@@ -2439,6 +2457,16 @@ function normalizarHora(v) {
   if (iso) return iso[1] + ':' + iso[2];
   const m = s.match(/(\d{1,2}):(\d{2})/);
   return m ? (m[1].padStart(2, '0') + ':' + m[2]) : '';
+}
+
+function bloqueDeHorario_(horario) {
+  const h = normalizarHora(horario);
+  if (!h) return 'Por confirmar';
+  const partes = h.split(':');
+  const total = (parseInt(partes[0], 10) * 60) + (parseInt(partes[1], 10) || 0);
+  if (total >= 600 && total < 660) return 'Bloque 1'; // 10:00 - 10:59
+  if (total >= 660 && total < 720) return 'Bloque 2'; // 11:00 - 11:59
+  return 'Por confirmar';
 }
 
 function facultadKey(facultad) {
